@@ -509,3 +509,19 @@ select.input { height: 40px; }
 .atstep.at-patient .de { font-style: italic; } .atstep.at-fach { border-left-color: var(--fg); } .atstep.at-fach .word { font-size: 1.2rem; }
 .atstep.at-brief .de { font-family: var(--f-mono); font-size: 0.86rem; }
 .atactions { justify-content: space-between; }
+/* atlas infographic */
+.atinfo { display: grid; gap: 16px; padding: 14px; margin-top: 16px; }
+@media (min-width: 860px) { .atinfo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: start; } }
+.atfig { position: relative; aspect-ratio: 1; border-radius: var(--r-sm); overflow: hidden; background: var(--sunk); }
+.atfig img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.atdot { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; background: #18181b; color: #fff; font: 600 0.75rem/1 var(--f-mono); display: grid; place-items: center; box-shadow: 0 1px 4px rgb(0 0 0 / 45%); padding: 0; }
+.atdot.on { background: #2563eb; transform: translate(-50%, -50%) scale(1.25); }
+.atdot.ok { background: #16a34a; } .atdot.no { background: #dc2626; }
+.atside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.atlegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.atlegend li { display: flex; align-items: center; gap: 4px; border-radius: var(--r-sm); }
+.atlegend li.on { background: var(--hover); box-shadow: inset 3px 0 0 #2563eb; }
+.atleg { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 6px 8px; background: none; border: 0; text-align: left; color: inherit; }
+.atnum { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #18181b; color: #fff; font: 600 0.72rem/22px var(--f-mono); text-align: center; }
+.atw { display: flex; flex-direction: column; min-width: 0; } .atw .word { font-size: 1.02rem; }
+.atask { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 6px 0; }

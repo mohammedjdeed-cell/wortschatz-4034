@@ -5,63 +5,543 @@
 "name": "Kopf & Nerven",
 "emoji": "🧠",
 "en": "Head & nerves",
-"ar": "الرأس والأعصاب"
+"ar": "الرأس والأعصاب",
+"labels": [
+{
+"x": 52,
+"y": 22,
+"w": "das Großhirn",
+"en": "cerebrum",
+"ar": "المخ"
+},
+{
+"x": 64,
+"y": 44,
+"w": "das Kleinhirn",
+"en": "cerebellum",
+"ar": "المخيخ"
+},
+{
+"x": 30,
+"y": 47,
+"w": "der Schädel",
+"en": "skull",
+"ar": "الجمجمة"
+},
+{
+"x": 40,
+"y": 63,
+"w": "der Unterkiefer",
+"en": "lower jaw",
+"ar": "الفك السفلي"
+},
+{
+"x": 61,
+"y": 70,
+"w": "die Halswirbelsäule",
+"en": "cervical spine",
+"ar": "الفقرات العنقية"
+},
+{
+"x": 57,
+"y": 80,
+"w": "das Rückenmark",
+"en": "spinal cord",
+"ar": "النخاع الشوكي"
+},
+{
+"x": 38,
+"y": 52,
+"w": "der Gesichtsnerv",
+"en": "facial nerve",
+"ar": "العصب الوجهي"
+}
+]
 },
 {
 "id": "hals",
 "name": "Hals & Rachen",
 "emoji": "🗣️",
 "en": "Neck & throat",
-"ar": "العنق والحلق"
+"ar": "العنق والحلق",
+"labels": [
+{
+"x": 50,
+"y": 61,
+"w": "die Schilddrüse",
+"en": "thyroid gland",
+"ar": "الغدة الدرقية"
+},
+{
+"x": 50,
+"y": 45,
+"w": "der Kehlkopf",
+"en": "larynx",
+"ar": "الحنجرة"
+},
+{
+"x": 50,
+"y": 72,
+"w": "die Luftröhre",
+"en": "trachea",
+"ar": "القصبة الهوائية"
+},
+{
+"x": 38,
+"y": 40,
+"w": "die Halsschlagader",
+"en": "carotid artery",
+"ar": "الشريان السباتي"
+},
+{
+"x": 33,
+"y": 53,
+"w": "die Lymphknoten",
+"en": "lymph nodes",
+"ar": "العقد اللمفاوية"
+},
+{
+"x": 50,
+"y": 34,
+"w": "das Zungenbein",
+"en": "hyoid bone",
+"ar": "العظم اللامي"
+},
+{
+"x": 22,
+"y": 74,
+"w": "das Schlüsselbein",
+"en": "collarbone",
+"ar": "الترقوة"
+}
+]
 },
 {
 "id": "brust",
 "name": "Herz & Lunge",
 "emoji": "🫁",
 "en": "Heart & lungs",
-"ar": "القلب والرئتان"
+"ar": "القلب والرئتان",
+"labels": [
+{
+"x": 49,
+"y": 53,
+"w": "das Herz",
+"en": "heart",
+"ar": "القلب"
+},
+{
+"x": 26,
+"y": 47,
+"w": "die rechte Lunge",
+"en": "right lung",
+"ar": "الرئة اليمنى"
+},
+{
+"x": 73,
+"y": 47,
+"w": "die linke Lunge",
+"en": "left lung",
+"ar": "الرئة اليسرى"
+},
+{
+"x": 52,
+"y": 36,
+"w": "die Aorta",
+"en": "aorta",
+"ar": "الأبهر"
+},
+{
+"x": 49,
+"y": 20,
+"w": "die Luftröhre",
+"en": "trachea",
+"ar": "القصبة الهوائية"
+},
+{
+"x": 36,
+"y": 22,
+"w": "das Schlüsselbein",
+"en": "collarbone",
+"ar": "الترقوة"
+},
+{
+"x": 24,
+"y": 68,
+"w": "die Rippen",
+"en": "ribs",
+"ar": "الأضلاع"
+},
+{
+"x": 50,
+"y": 64,
+"w": "das Brustbein",
+"en": "breastbone",
+"ar": "عظم القص"
+}
+]
 },
 {
 "id": "bauch",
 "name": "Bauch & Verdauung",
 "emoji": "🫃",
 "en": "Abdomen & digestion",
-"ar": "البطن والهضم"
+"ar": "البطن والهضم",
+"labels": [
+{
+"x": 28,
+"y": 37,
+"w": "die Leber",
+"en": "liver",
+"ar": "الكبد"
+},
+{
+"x": 57,
+"y": 46,
+"w": "der Magen",
+"en": "stomach",
+"ar": "المعدة"
+},
+{
+"x": 27,
+"y": 55,
+"w": "die Gallenblase",
+"en": "gallbladder",
+"ar": "المرارة"
+},
+{
+"x": 42,
+"y": 60,
+"w": "die Bauchspeicheldrüse",
+"en": "pancreas",
+"ar": "البنكرياس"
+},
+{
+"x": 82,
+"y": 41,
+"w": "die Milz",
+"en": "spleen",
+"ar": "الطحال"
+},
+{
+"x": 53,
+"y": 67,
+"w": "der Dickdarm",
+"en": "large intestine",
+"ar": "الأمعاء الغليظة"
+},
+{
+"x": 44,
+"y": 86,
+"w": "der Dünndarm",
+"en": "small intestine",
+"ar": "الأمعاء الدقيقة"
+}
+]
 },
 {
 "id": "ruecken",
 "name": "Rücken & Gelenke",
 "emoji": "🦴",
 "en": "Back & joints",
-"ar": "الظهر والمفاصل"
+"ar": "الظهر والمفاصل",
+"labels": [
+{
+"x": 50,
+"y": 40,
+"w": "die Wirbelsäule",
+"en": "spine",
+"ar": "العمود الفقري"
+},
+{
+"x": 67,
+"y": 27,
+"w": "das Schulterblatt",
+"en": "shoulder blade",
+"ar": "لوح الكتف"
+},
+{
+"x": 62,
+"y": 40,
+"w": "die Rippen",
+"en": "ribs",
+"ar": "الأضلاع"
+},
+{
+"x": 33,
+"y": 18,
+"w": "der Trapezmuskel",
+"en": "trapezius",
+"ar": "العضلة شبه المنحرفة"
+},
+{
+"x": 36,
+"y": 38,
+"w": "der breite Rückenmuskel",
+"en": "latissimus dorsi",
+"ar": "العضلة الظهرية العريضة"
+},
+{
+"x": 50,
+"y": 88,
+"w": "das Kreuzbein",
+"en": "sacrum",
+"ar": "العظم العجزي"
+},
+{
+"x": 39,
+"y": 77,
+"w": "das Becken",
+"en": "pelvis",
+"ar": "الحوض"
+},
+{
+"x": 78,
+"y": 75,
+"w": "das Kniegelenk",
+"en": "knee joint",
+"ar": "مفصل الركبة"
+}
+]
 },
 {
 "id": "becken",
 "name": "Niere, Blase & Unterleib",
 "emoji": "💧",
 "en": "Kidney, bladder & pelvis",
-"ar": "الكلية والمثانة والحوض"
+"ar": "الكلية والمثانة والحوض",
+"labels": [
+{
+"x": 34,
+"y": 19,
+"w": "die Niere",
+"en": "kidney",
+"ar": "الكلية"
+},
+{
+"x": 39,
+"y": 8,
+"w": "die Nebenniere",
+"en": "adrenal gland",
+"ar": "الغدة الكظرية"
+},
+{
+"x": 42,
+"y": 38,
+"w": "der Harnleiter",
+"en": "ureter",
+"ar": "الحالب"
+},
+{
+"x": 49,
+"y": 63,
+"w": "die Harnblase",
+"en": "bladder",
+"ar": "المثانة"
+},
+{
+"x": 52,
+"y": 27,
+"w": "die Bauchaorta",
+"en": "abdominal aorta",
+"ar": "الأبهر البطني"
+},
+{
+"x": 46,
+"y": 27,
+"w": "die untere Hohlvene",
+"en": "inferior vena cava",
+"ar": "الوريد الأجوف السفلي"
+},
+{
+"x": 77,
+"y": 44,
+"w": "der Beckenknochen",
+"en": "hip bone",
+"ar": "عظم الحوض"
+}
+]
 },
 {
 "id": "glieder",
 "name": "Arme & Beine",
 "emoji": "🦵",
 "en": "Arms & legs",
-"ar": "الذراعان والساقان"
+"ar": "الذراعان والساقان",
+"labels": [
+{
+"x": 26,
+"y": 31,
+"w": "der Oberarm",
+"en": "upper arm",
+"ar": "العضد"
+},
+{
+"x": 25,
+"y": 49,
+"w": "der Ellenbogen",
+"en": "elbow",
+"ar": "المرفق"
+},
+{
+"x": 25,
+"y": 66,
+"w": "der Unterarm",
+"en": "forearm",
+"ar": "الساعد"
+},
+{
+"x": 20,
+"y": 88,
+"w": "die Hand",
+"en": "hand",
+"ar": "اليد"
+},
+{
+"x": 70,
+"y": 14,
+"w": "das Hüftgelenk",
+"en": "hip joint",
+"ar": "مفصل الورك"
+},
+{
+"x": 75,
+"y": 36,
+"w": "der Oberschenkel",
+"en": "thigh",
+"ar": "الفخذ"
+},
+{
+"x": 75,
+"y": 56,
+"w": "das Knie",
+"en": "knee",
+"ar": "الركبة"
+},
+{
+"x": 76,
+"y": 73,
+"w": "das Schienbein",
+"en": "shin bone",
+"ar": "عظم الساق"
+},
+{
+"x": 77,
+"y": 93,
+"w": "der Fuß",
+"en": "foot",
+"ar": "القدم"
+}
+]
 },
 {
 "id": "haut",
 "name": "Haut & Allgemeines",
 "emoji": "🌡️",
 "en": "Skin & general",
-"ar": "الجلد والحالة العامة"
+"ar": "الجلد والحالة العامة",
+"labels": [
+{
+"x": 54,
+"y": 21,
+"w": "das Haar",
+"en": "hair",
+"ar": "الشعر"
+},
+{
+"x": 63,
+"y": 29,
+"w": "die Oberhaut",
+"en": "epidermis",
+"ar": "البشرة"
+},
+{
+"x": 56,
+"y": 48,
+"w": "die Lederhaut",
+"en": "dermis",
+"ar": "الأدمة"
+},
+{
+"x": 69,
+"y": 36,
+"w": "die Schweißdrüse",
+"en": "sweat gland",
+"ar": "الغدة العرقية"
+},
+{
+"x": 66,
+"y": 49,
+"w": "die Unterhaut",
+"en": "subcutis",
+"ar": "تحت الجلد"
+},
+{
+"x": 65,
+"y": 62,
+"w": "der Muskel",
+"en": "muscle",
+"ar": "العضلة"
+},
+{
+"x": 44,
+"y": 55,
+"w": "die Blutgefäße",
+"en": "blood vessels",
+"ar": "الأوعية الدموية"
+}
+]
 },
 {
 "id": "psyche",
 "name": "Psyche & Schlaf",
 "emoji": "🌙",
 "en": "Mind & sleep",
-"ar": "النفس والنوم"
+"ar": "النفس والنوم",
+"labels": [
+{
+"x": 52,
+"y": 21,
+"w": "das Großhirn",
+"en": "cerebrum",
+"ar": "المخ"
+},
+{
+"x": 50,
+"y": 32,
+"w": "der Balken",
+"en": "corpus callosum",
+"ar": "الجسم الثفني"
+},
+{
+"x": 51,
+"y": 37,
+"w": "das Zwischenhirn",
+"en": "diencephalon",
+"ar": "الدماغ البيني"
+},
+{
+"x": 66,
+"y": 44,
+"w": "das Kleinhirn",
+"en": "cerebellum",
+"ar": "المخيخ"
+},
+{
+"x": 56,
+"y": 47,
+"w": "der Hirnstamm",
+"en": "brainstem",
+"ar": "جذع الدماغ"
+},
+{
+"x": 31,
+"y": 47,
+"w": "das Auge",
+"en": "eye",
+"ar": "العين"
+}
+]
 }
 ],
 "terms": [
@@ -715,5 +1195,58 @@
 "en": "panic attack",
 "ar": "نوبة هلع"
 }
+],
+"body": {
+"labels": [
+{
+"x": 49,
+"y": 11,
+"w": "der Kopf",
+"en": "head",
+"ar": "الرأس"
+},
+{
+"x": 45,
+"y": 34,
+"w": "die Lunge",
+"en": "lung",
+"ar": "الرئة"
+},
+{
+"x": 53,
+"y": 37,
+"w": "das Herz",
+"en": "heart",
+"ar": "القلب"
+},
+{
+"x": 47,
+"y": 43,
+"w": "die Leber",
+"en": "liver",
+"ar": "الكبد"
+},
+{
+"x": 50,
+"y": 53,
+"w": "der Darm",
+"en": "intestine",
+"ar": "الأمعاء"
+},
+{
+"x": 32,
+"y": 42,
+"w": "der Arm",
+"en": "arm",
+"ar": "الذراع"
+},
+{
+"x": 45,
+"y": 93,
+"w": "das Bein",
+"en": "leg",
+"ar": "الساق"
+}
 ]
+}
 }

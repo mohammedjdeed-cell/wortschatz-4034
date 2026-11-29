@@ -23,6 +23,15 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   assert.equal(await page.$$eval(".atcard.done", (x) => x.length), 1, "Gelernt persists");
   await page.click('[data-atl-filter="open"]'); assert.equal(await page.$$eval(".atcard", (x) => x.length), 9, "open filter");
   await page.click('[data-atl-box="t24"]'); assert.ok(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("wz4034")).custom).some((c) => c.w === "Emesis")), "added to box");
+  // infographic: numbered labels, legend, "Wo ist …?"
+  await page.goto(APP + "#atlas/brust"); await page.waitForTimeout(200);
+  assert.equal(await page.$$eval(".atdot", (x) => x.length), 8, "8 labels on Herz & Lunge");
+  await page.click('[data-atl-dot="0"]'); assert.match(await page.evaluate(() => window.__s.at(-1)), /Herz/);
+  assert.equal(await page.$$eval(".atlegend li.on", (x) => x.length), 1, "legend highlight");
+  if (OUT) await page.screenshot({ path: `${OUT}/${name}-atlas-fig.png` });
+  await page.click('[data-atl-figquiz="1"]');
+  for (let k = 0; k < 8; k++) { const want = await page.evaluate(() => window.__s.at(-1)); const idx = await page.evaluate((w) => ["das Herz","die rechte Lunge","die linke Lunge","die Aorta","die Luftröhre","das Schlüsselbein","die Rippen","das Brustbein"].indexOf(w), want); await page.click(`[data-atl-dot="${idx}"]`); }
+  assert.match(await page.textContent(".atask"), /8 von 8/, "where-is quiz");
   await page.goto(APP + "#atlas/quiz"); await page.waitForTimeout(150);
   for (let i = 0; i < 10; i++) {
     assert.equal(await page.$$eval("[data-atl-opt]", (x) => x.length), 4, "4 options");
