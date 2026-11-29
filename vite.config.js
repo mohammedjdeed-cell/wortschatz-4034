@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         importScripts: ["push-sw.js"], // daily reminder: push + notificationclick handlers
         navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
         runtimeCaching: [

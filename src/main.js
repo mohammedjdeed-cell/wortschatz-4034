@@ -7,6 +7,7 @@ import { cloud } from "./cloud.js";
 import * as Learn from "./learn.js";
 import * as Saetze from "./saetze.js";
 import * as Voice from "./voice.js";
+import * as Atlas from "./atlas.js";
 import { search } from "./search.js";
 import { startTour, tourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
@@ -563,14 +564,15 @@ document.addEventListener("pointerout", (e) => { if (e.target.closest?.("[data-t
 
 Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, toast, sentHTML, openWord });
 Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
+Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
 
 /* ---------- routing / render ---------- */
-const TAB_OF = { thema: "themen", lektion: "themen", saetze: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
+const TAB_OF = { thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
 const VIEWS = {
   heute: () => renderHeute(), karten: () => renderKarten(), woerter: () => renderWoerter(), stand: () => renderStand(),
   themen: () => Learn.renderThemen(), thema: () => Learn.renderThema(viewArg), lektion: () => Learn.renderLektion(viewArg), ueben: () => Learn.renderUeben(),
   schreiben: () => Learn.renderSchreiben(), quiz: () => Learn.renderQuiz(), artikel: () => Learn.renderArtikel(),
-  "desktop-login": () => renderDeskLogin(viewArg),
+  "desktop-login": () => renderDeskLogin(viewArg), atlas: () => Atlas.renderAtlas(viewArg),
   erklaer: () => Learn.renderErklaer(), duell: () => Learn.renderDuell(viewArg), saetze: () => Saetze.renderSaetze(viewArg),
 };
 let viewArg = "";
@@ -605,6 +607,7 @@ addEventListener("hashchange", route);
 
 /* ---------- events ---------- */
 document.addEventListener("change", (e) => {
+  if (Atlas.onChange(e)) return;
   const r = Number(e.target.dataset?.know);
   if (r) {
     const row = e.target.closest(".wrow"); const on = e.target.checked;
@@ -636,7 +639,7 @@ document.addEventListener("click", async (e) => {
     St.S.lang = w; St.save(); syncLang(); render(); setTimeout(() => startTour(), 150); return;
   }
   if (Learn.onClick(t, e)) return;
-  if (Saetze.onClick(t)) return;
+  if (Saetze.onClick(t) || Atlas.onClick(t)) return;
   if (t.dataset.start) {
     const r = Number(t.dataset.start); const first = !St.S.start; St.setStart(r);
     if (first) { render(); getSentences([...St.S.today.ranks, ...St.peek(6)]); } else { toast(`Neue Wörter ab Rang ${r}`); render(); }
@@ -699,7 +702,7 @@ document.addEventListener("submit", (e) => {
   if (!Saetze.onSubmit(e)) Learn.onSubmit(e);
 });
 document.addEventListener("keydown", (e) => {
-  if (Learn.onKey(e, view) || Saetze.onKey(e, view)) return;
+  if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Atlas.onKey(e, view)) return;
   if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }
   else if (flipped && e.key === "ArrowLeft") doAnswer(1);

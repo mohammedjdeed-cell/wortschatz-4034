@@ -1,0 +1,719 @@
+{
+"regions": [
+{
+"id": "kopf",
+"name": "Kopf & Nerven",
+"emoji": "🧠",
+"en": "Head & nerves",
+"ar": "الرأس والأعصاب"
+},
+{
+"id": "hals",
+"name": "Hals & Rachen",
+"emoji": "🗣️",
+"en": "Neck & throat",
+"ar": "العنق والحلق"
+},
+{
+"id": "brust",
+"name": "Herz & Lunge",
+"emoji": "🫁",
+"en": "Heart & lungs",
+"ar": "القلب والرئتان"
+},
+{
+"id": "bauch",
+"name": "Bauch & Verdauung",
+"emoji": "🫃",
+"en": "Abdomen & digestion",
+"ar": "البطن والهضم"
+},
+{
+"id": "ruecken",
+"name": "Rücken & Gelenke",
+"emoji": "🦴",
+"en": "Back & joints",
+"ar": "الظهر والمفاصل"
+},
+{
+"id": "becken",
+"name": "Niere, Blase & Unterleib",
+"emoji": "💧",
+"en": "Kidney, bladder & pelvis",
+"ar": "الكلية والمثانة والحوض"
+},
+{
+"id": "glieder",
+"name": "Arme & Beine",
+"emoji": "🦵",
+"en": "Arms & legs",
+"ar": "الذراعان والساقان"
+},
+{
+"id": "haut",
+"name": "Haut & Allgemeinbefinden",
+"emoji": "🌡️",
+"en": "Skin & general",
+"ar": "الجلد والحالة العامة"
+},
+{
+"id": "psyche",
+"name": "Psyche & Schlaf",
+"emoji": "🌙",
+"en": "Mind & sleep",
+"ar": "النفس والنوم"
+}
+],
+"terms": [
+{
+"id": "t1",
+"region": "kopf",
+"patient": "Mir brummt der Schädel.",
+"lay": "die Kopfschmerzen",
+"fach": "Cephalgie",
+"brief": "Pat. klagt über holozephale Cephalgien seit 3 Tagen.",
+"en": "headache",
+"ar": "صداع"
+},
+{
+"id": "t2",
+"region": "kopf",
+"patient": "Mir ist schwindelig, alles dreht sich.",
+"lay": "der Schwindel",
+"fach": "Vertigo",
+"brief": "Pat. berichtet über attackenartigen Drehschwindel (Vertigo).",
+"en": "dizziness, vertigo",
+"ar": "دوار"
+},
+{
+"id": "t3",
+"region": "kopf",
+"patient": "Ich bin einfach umgekippt.",
+"lay": "die Ohnmacht",
+"fach": "Synkope",
+"brief": "Z. n. Synkope mit kurzem Bewusstseinsverlust.",
+"en": "fainting",
+"ar": "إغماء"
+},
+{
+"id": "t4",
+"region": "kopf",
+"patient": "Ich hatte einen Anfall und habe am ganzen Körper gezuckt.",
+"lay": "der Krampfanfall",
+"fach": "epileptischer Anfall",
+"brief": "Pat. erlitt einen generalisierten tonisch-klonischen Anfall.",
+"en": "seizure",
+"ar": "نوبة صرع"
+},
+{
+"id": "t5",
+"region": "kopf",
+"patient": "Ich sehe alles doppelt.",
+"lay": "das Doppeltsehen",
+"fach": "Diplopie",
+"brief": "Pat. gibt seit heute Morgen Diplopie an.",
+"en": "double vision",
+"ar": "ازدواج الرؤية"
+},
+{
+"id": "t6",
+"region": "kopf",
+"patient": "Mein Arm kribbelt wie Ameisenlaufen.",
+"lay": "das Kribbeln",
+"fach": "Parästhesie",
+"brief": "Parästhesien im li. Arm, keine motorischen Ausfälle.",
+"en": "tingling",
+"ar": "تنمّل"
+},
+{
+"id": "t7",
+"region": "kopf",
+"patient": "Ich kann die rechte Seite nicht richtig bewegen.",
+"lay": "die Lähmung",
+"fach": "Parese",
+"brief": "Hemiparese re., NIHSS 6.",
+"en": "paralysis, weakness",
+"ar": "شلل، ضعف"
+},
+{
+"id": "t8",
+"region": "kopf",
+"patient": "Es piept ständig in meinen Ohren.",
+"lay": "das Ohrensausen",
+"fach": "Tinnitus",
+"brief": "Pat. berichtet über Tinnitus beidseits.",
+"en": "ringing in the ears",
+"ar": "طنين الأذن"
+},
+{
+"id": "t9",
+"region": "kopf",
+"patient": "Mir läuft dauernd Blut aus der Nase.",
+"lay": "das Nasenbluten",
+"fach": "Epistaxis",
+"brief": "Rezidivierende Epistaxis unter Antikoagulation.",
+"en": "nosebleed",
+"ar": "رعاف"
+},
+{
+"id": "t10",
+"region": "hals",
+"patient": "Ich kann kaum noch schlucken.",
+"lay": "die Schluckbeschwerden",
+"fach": "Dysphagie",
+"brief": "Pat. klagt über Dysphagie für feste Speisen.",
+"en": "difficulty swallowing",
+"ar": "عسر البلع"
+},
+{
+"id": "t11",
+"region": "hals",
+"patient": "Mein Hals kratzt und tut weh.",
+"lay": "die Halsschmerzen",
+"fach": "Pharyngitis",
+"brief": "Halsschmerzen bei klinischem V. a. Pharyngitis.",
+"en": "sore throat",
+"ar": "التهاب البلعوم"
+},
+{
+"id": "t12",
+"region": "hals",
+"patient": "Meine Stimme ist weg, ich bin ganz heiser.",
+"lay": "die Heiserkeit",
+"fach": "Dysphonie",
+"brief": "Persistierende Dysphonie seit 2 Wochen.",
+"en": "hoarseness",
+"ar": "بحّة الصوت"
+},
+{
+"id": "t13",
+"region": "hals",
+"patient": "Ich habe einen dicken Knubbel am Hals.",
+"lay": "die geschwollenen Lymphknoten",
+"fach": "Lymphadenopathie",
+"brief": "Zervikale Lymphadenopathie li., indolent.",
+"en": "swollen lymph nodes",
+"ar": "تضخم العقد اللمفاوية"
+},
+{
+"id": "t14",
+"region": "hals",
+"patient": "Mein Hals ist vorne dicker geworden.",
+"lay": "der Kropf",
+"fach": "Struma",
+"brief": "Struma diffusa ohne Knoten.",
+"en": "goitre",
+"ar": "تضخم الغدة الدرقية"
+},
+{
+"id": "t15",
+"region": "brust",
+"patient": "Es drückt auf der Brust, als ob ein Elefant draufsitzt.",
+"lay": "die Brustschmerzen",
+"fach": "Angina pectoris",
+"brief": "Pat. berichtet über retrosternales Druckgefühl mit Ausstrahlung in den li. Arm (AP-Symptomatik).",
+"en": "chest pain",
+"ar": "ذبحة صدرية"
+},
+{
+"id": "t16",
+"region": "brust",
+"patient": "Ich kriege so schlecht Luft.",
+"lay": "die Atemnot",
+"fach": "Dyspnoe",
+"brief": "Belastungsdyspnoe NYHA III.",
+"en": "shortness of breath",
+"ar": "ضيق التنفس"
+},
+{
+"id": "t17",
+"region": "brust",
+"patient": "Mein Herz rast und stolpert.",
+"lay": "das Herzrasen",
+"fach": "Palpitationen",
+"brief": "Pat. gibt anfallsartige Palpitationen an.",
+"en": "palpitations",
+"ar": "خفقان"
+},
+{
+"id": "t18",
+"region": "brust",
+"patient": "Ich huste schon seit Wochen.",
+"lay": "der Husten",
+"fach": "Tussis",
+"brief": "Produktiver Husten (Tussis) seit 3 Wochen.",
+"en": "cough",
+"ar": "سعال"
+},
+{
+"id": "t19",
+"region": "brust",
+"patient": "Ich habe Blut gehustet.",
+"lay": "das Bluthusten",
+"fach": "Hämoptyse",
+"brief": "Einmalige Hämoptyse am Aufnahmetag.",
+"en": "coughing up blood",
+"ar": "نفث الدم"
+},
+{
+"id": "t20",
+"region": "brust",
+"patient": "Ich muss nachts mit drei Kissen schlafen.",
+"lay": "die Atemnot im Liegen",
+"fach": "Orthopnoe",
+"brief": "Orthopnoe (3 Kissen).",
+"en": "breathlessness lying down",
+"ar": "ضيق التنفس عند الاستلقاء"
+},
+{
+"id": "t21",
+"region": "brust",
+"patient": "Ich huste gelb-grünen Schleim ab.",
+"lay": "der Auswurf",
+"fach": "Sputum",
+"brief": "Gelblich-grünes Sputum.",
+"en": "phlegm",
+"ar": "بلغم"
+},
+{
+"id": "t22",
+"region": "brust",
+"patient": "Beim Ausatmen pfeift es.",
+"lay": "die pfeifende Atmung",
+"fach": "Giemen",
+"brief": "Auskultatorisch exspiratorisches Giemen beidseits.",
+"en": "wheezing",
+"ar": "أزيز"
+},
+{
+"id": "t23",
+"region": "bauch",
+"patient": "Mir ist kotzübel.",
+"lay": "die Übelkeit",
+"fach": "Nausea",
+"brief": "Pat. berichtet über Nausea.",
+"en": "nausea",
+"ar": "غثيان"
+},
+{
+"id": "t24",
+"region": "bauch",
+"patient": "Ich muss mich ständig übergeben.",
+"lay": "das Erbrechen",
+"fach": "Emesis",
+"brief": "Rezidivierende Emesis seit gestern.",
+"en": "vomiting",
+"ar": "قيء"
+},
+{
+"id": "t25",
+"region": "bauch",
+"patient": "Ich habe Dünnpfiff.",
+"lay": "der Durchfall",
+"fach": "Diarrhö",
+"brief": "Wässrige Diarrhö, 6× täglich.",
+"en": "diarrhoea",
+"ar": "إسهال"
+},
+{
+"id": "t26",
+"region": "bauch",
+"patient": "Ich kann seit Tagen nicht aufs Klo.",
+"lay": "die Verstopfung",
+"fach": "Obstipation",
+"brief": "Chronische Obstipation.",
+"en": "constipation",
+"ar": "إمساك"
+},
+{
+"id": "t27",
+"region": "bauch",
+"patient": "Nach dem Essen brennt es hinter dem Brustbein.",
+"lay": "das Sodbrennen",
+"fach": "Pyrosis",
+"brief": "Postprandiale Pyrosis.",
+"en": "heartburn",
+"ar": "حرقة المعدة"
+},
+{
+"id": "t28",
+"region": "bauch",
+"patient": "Mein Bauch ist aufgebläht wie ein Ballon.",
+"lay": "die Blähungen",
+"fach": "Meteorismus",
+"brief": "Ausgeprägter Meteorismus.",
+"en": "bloating",
+"ar": "انتفاخ البطن"
+},
+{
+"id": "t29",
+"region": "bauch",
+"patient": "Mein Stuhl ist schwarz wie Teer.",
+"lay": "der Teerstuhl",
+"fach": "Meläna",
+"brief": "Meläna seit 2 Tagen.",
+"en": "black tarry stool",
+"ar": "براز أسود قطراني"
+},
+{
+"id": "t30",
+"region": "bauch",
+"patient": "Ich habe Blut erbrochen.",
+"lay": "das Bluterbrechen",
+"fach": "Hämatemesis",
+"brief": "Hämatemesis bei bekannter Ulkuskrankheit.",
+"en": "vomiting blood",
+"ar": "قيء دموي"
+},
+{
+"id": "t31",
+"region": "bauch",
+"patient": "Ich habe gar keinen Hunger mehr.",
+"lay": "die Appetitlosigkeit",
+"fach": "Inappetenz",
+"brief": "Inappetenz und Gewichtsverlust von 5 kg.",
+"en": "loss of appetite",
+"ar": "فقدان الشهية"
+},
+{
+"id": "t32",
+"region": "bauch",
+"patient": "Ich habe krampfartige Bauchschmerzen rechts oben.",
+"lay": "die Bauchschmerzen",
+"fach": "Abdominalschmerz",
+"brief": "Kolikartige Abdominalschmerzen im re. Oberbauch.",
+"en": "abdominal pain",
+"ar": "ألم البطن"
+},
+{
+"id": "t33",
+"region": "ruecken",
+"patient": "Ich habe einen Hexenschuss.",
+"lay": "der Hexenschuss",
+"fach": "Lumbago",
+"brief": "Akute Lumbago ohne radikuläre Symptomatik.",
+"en": "acute low back pain",
+"ar": "ألم أسفل الظهر الحاد"
+},
+{
+"id": "t34",
+"region": "ruecken",
+"patient": "Der Schmerz zieht vom Rücken ins Bein.",
+"lay": "der ausstrahlende Rückenschmerz",
+"fach": "Lumboischialgie",
+"brief": "Lumboischialgie li. mit Ausstrahlung bis in den Fuß.",
+"en": "sciatica",
+"ar": "عرق النسا"
+},
+{
+"id": "t35",
+"region": "ruecken",
+"patient": "Mir tun alle Gelenke weh.",
+"lay": "die Gelenkschmerzen",
+"fach": "Arthralgie",
+"brief": "Polyarthralgien der Fingergelenke.",
+"en": "joint pain",
+"ar": "ألم المفاصل"
+},
+{
+"id": "t36",
+"region": "ruecken",
+"patient": "Morgens bin ich ganz steif.",
+"lay": "die Morgensteifigkeit",
+"fach": "Morgensteifigkeit",
+"brief": "Morgensteifigkeit > 60 Minuten.",
+"en": "morning stiffness",
+"ar": "تيبس صباحي"
+},
+{
+"id": "t37",
+"region": "ruecken",
+"patient": "Mein Knie ist dick und warm.",
+"lay": "die Gelenkschwellung",
+"fach": "Gelenkerguss",
+"brief": "Gelenkerguss des re. Kniegelenks.",
+"en": "joint swelling",
+"ar": "انصباب المفصل"
+},
+{
+"id": "t38",
+"region": "becken",
+"patient": "Es brennt beim Pinkeln.",
+"lay": "das Brennen beim Wasserlassen",
+"fach": "Dysurie",
+"brief": "Dysurie und Pollakisurie seit 3 Tagen.",
+"en": "painful urination",
+"ar": "عسر التبول"
+},
+{
+"id": "t39",
+"region": "becken",
+"patient": "Ich muss ständig auf die Toilette.",
+"lay": "das häufige Wasserlassen",
+"fach": "Pollakisurie",
+"brief": "Pollakisurie ohne Fieber.",
+"en": "frequent urination",
+"ar": "كثرة التبول"
+},
+{
+"id": "t40",
+"region": "becken",
+"patient": "Ich muss nachts dreimal raus.",
+"lay": "das nächtliche Wasserlassen",
+"fach": "Nykturie",
+"brief": "Nykturie 3×.",
+"en": "urinating at night",
+"ar": "التبول الليلي"
+},
+{
+"id": "t41",
+"region": "becken",
+"patient": "Mein Urin ist rot.",
+"lay": "das Blut im Urin",
+"fach": "Hämaturie",
+"brief": "Schmerzlose Makrohämaturie.",
+"en": "blood in urine",
+"ar": "بيلة دموية"
+},
+{
+"id": "t42",
+"region": "becken",
+"patient": "Ich kann das Wasser nicht halten.",
+"lay": "die Harninkontinenz",
+"fach": "Inkontinenz",
+"brief": "Belastungsinkontinenz Grad II.",
+"en": "incontinence",
+"ar": "سلس البول"
+},
+{
+"id": "t43",
+"region": "becken",
+"patient": "Ich habe höllische Schmerzen in der Flanke.",
+"lay": "die Nierenkolik",
+"fach": "Urolithiasis",
+"brief": "V. a. Urolithiasis bei kolikartigen Flankenschmerzen li.",
+"en": "kidney stone colic",
+"ar": "مغص كلوي"
+},
+{
+"id": "t44",
+"region": "becken",
+"patient": "Meine Tage sind ausgeblieben.",
+"lay": "das Ausbleiben der Regel",
+"fach": "Amenorrhö",
+"brief": "Sekundäre Amenorrhö seit 4 Monaten.",
+"en": "absent periods",
+"ar": "انقطاع الطمث"
+},
+{
+"id": "t45",
+"region": "becken",
+"patient": "Ich habe starke Regelschmerzen.",
+"lay": "die Regelschmerzen",
+"fach": "Dysmenorrhö",
+"brief": "Primäre Dysmenorrhö.",
+"en": "painful periods",
+"ar": "عسر الطمث"
+},
+{
+"id": "t46",
+"region": "glieder",
+"patient": "Meine Beine sind voller Wasser.",
+"lay": "die Wassereinlagerungen",
+"fach": "Ödeme",
+"brief": "Beidseitige prätibiale Ödeme.",
+"en": "swelling, oedema",
+"ar": "وذمة"
+},
+{
+"id": "t47",
+"region": "glieder",
+"patient": "Beim Gehen tun mir die Waden weh, ich muss stehen bleiben.",
+"lay": "die Schaufensterkrankheit",
+"fach": "Claudicatio intermittens",
+"brief": "Claudicatio intermittens, schmerzfreie Gehstrecke 200 m.",
+"en": "pain on walking",
+"ar": "العرج المتقطع"
+},
+{
+"id": "t48",
+"region": "glieder",
+"patient": "Meine Wade ist dick, rot und warm.",
+"lay": "die Thrombose",
+"fach": "tiefe Beinvenenthrombose",
+"brief": "V. a. tiefe Beinvenenthrombose (TVT) re.",
+"en": "deep vein thrombosis",
+"ar": "خثار وريدي عميق"
+},
+{
+"id": "t49",
+"region": "glieder",
+"patient": "Ich bin mit dem Fuß umgeknickt.",
+"lay": "die Verstauchung",
+"fach": "Distorsion",
+"brief": "Distorsion des li. oberen Sprunggelenks.",
+"en": "sprain",
+"ar": "التواء"
+},
+{
+"id": "t50",
+"region": "glieder",
+"patient": "Ich habe mir den Arm gebrochen.",
+"lay": "der Knochenbruch",
+"fach": "Fraktur",
+"brief": "Distale Radiusfraktur re.",
+"en": "fracture",
+"ar": "كسر"
+},
+{
+"id": "t51",
+"region": "glieder",
+"patient": "Ich habe Krampfadern.",
+"lay": "die Krampfadern",
+"fach": "Varikosis",
+"brief": "Varikosis beidseits.",
+"en": "varicose veins",
+"ar": "دوالي"
+},
+{
+"id": "t52",
+"region": "haut",
+"patient": "Ich bin ganz gelb, sogar die Augen.",
+"lay": "die Gelbsucht",
+"fach": "Ikterus",
+"brief": "Sklerenikterus.",
+"en": "jaundice",
+"ar": "يرقان"
+},
+{
+"id": "t53",
+"region": "haut",
+"patient": "Es juckt mich am ganzen Körper.",
+"lay": "der Juckreiz",
+"fach": "Pruritus",
+"brief": "Generalisierter Pruritus.",
+"en": "itching",
+"ar": "حكة"
+},
+{
+"id": "t54",
+"region": "haut",
+"patient": "Ich habe überall rote Pickel bekommen.",
+"lay": "der Hautausschlag",
+"fach": "Exanthem",
+"brief": "Makulopapulöses Exanthem am Stamm.",
+"en": "rash",
+"ar": "طفح جلدي"
+},
+{
+"id": "t55",
+"region": "haut",
+"patient": "Meine Lippen sind ganz blau.",
+"lay": "die Blaufärbung",
+"fach": "Zyanose",
+"brief": "Zentrale Zyanose.",
+"en": "bluish skin",
+"ar": "زرقة"
+},
+{
+"id": "t56",
+"region": "haut",
+"patient": "Ich habe einen großen blauen Fleck.",
+"lay": "der Bluterguss",
+"fach": "Hämatom",
+"brief": "Hämatom am li. Oberarm.",
+"en": "bruise",
+"ar": "كدمة"
+},
+{
+"id": "t57",
+"region": "haut",
+"patient": "Ich bin ganz blass.",
+"lay": "die Blässe",
+"fach": "Pallor",
+"brief": "Blasses Hautkolorit (Pallor).",
+"en": "paleness",
+"ar": "شحوب"
+},
+{
+"id": "t58",
+"region": "haut",
+"patient": "Ich glühe richtig.",
+"lay": "das Fieber",
+"fach": "Febris",
+"brief": "Febrile Temperaturen bis 39,2 °C.",
+"en": "fever",
+"ar": "حمى"
+},
+{
+"id": "t59",
+"region": "haut",
+"patient": "Ich schwitze nachts klitschnass.",
+"lay": "der Nachtschweiß",
+"fach": "B-Symptomatik",
+"brief": "B-Symptomatik mit Nachtschweiß und Gewichtsverlust.",
+"en": "night sweats",
+"ar": "تعرق ليلي"
+},
+{
+"id": "t60",
+"region": "haut",
+"patient": "Ich bin ständig kaputt.",
+"lay": "die Müdigkeit",
+"fach": "Fatigue",
+"brief": "Ausgeprägte Fatigue seit Wochen.",
+"en": "tiredness",
+"ar": "إرهاق"
+},
+{
+"id": "t61",
+"region": "psyche",
+"patient": "Ich kann nicht einschlafen und wache dauernd auf.",
+"lay": "die Schlafstörungen",
+"fach": "Insomnie",
+"brief": "Ein- und Durchschlafstörungen (Insomnie).",
+"en": "insomnia",
+"ar": "أرق"
+},
+{
+"id": "t62",
+"region": "psyche",
+"patient": "Ich bin total niedergeschlagen.",
+"lay": "die Niedergeschlagenheit",
+"fach": "depressive Verstimmung",
+"brief": "Gedrückte Stimmung und Antriebsminderung.",
+"en": "low mood",
+"ar": "مزاج مكتئب"
+},
+{
+"id": "t63",
+"region": "psyche",
+"patient": "Ich weiß nicht, wo ich bin.",
+"lay": "die Verwirrtheit",
+"fach": "Desorientierung",
+"brief": "Pat. zeitlich und örtlich desorientiert.",
+"en": "confusion",
+"ar": "تشوش"
+},
+{
+"id": "t64",
+"region": "psyche",
+"patient": "Ich vergesse in letzter Zeit alles.",
+"lay": "die Vergesslichkeit",
+"fach": "mnestische Defizite",
+"brief": "Mnestische Defizite, MMST 22/30.",
+"en": "forgetfulness",
+"ar": "ضعف الذاكرة"
+},
+{
+"id": "t65",
+"region": "psyche",
+"patient": "Ich habe plötzlich Todesangst und Herzklopfen.",
+"lay": "die Panikattacke",
+"fach": "Panikstörung",
+"brief": "Rezidivierende Panikattacken ohne organisches Korrelat.",
+"en": "panic attack",
+"ar": "نوبة هلع"
+}
+]
+}

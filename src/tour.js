@@ -158,7 +158,7 @@ const HELP = {
     ["Einstellungen", T("Start level, translation language, words per day, light/dark, photos, speech speed, backup, reset – and the tour.", "مستوى البداية، لغة الترجمة، عدد الكلمات يوميًا، الوضع الفاتح/الداكن، الصور، سرعة النطق، النسخ الاحتياطي، إعادة الضبط – والجولة التعريفية.")],
   ] },
 };
-const HELP_ALIAS = { thema: "themen", lektion: "themen", saetze: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
+const HELP_ALIAS = { thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
 export function helpHTML(view) {
   const lang = L(); const h = HELP[HELP_ALIAS[view] || view] || HELP.heute;
   return `<div class="help ${lang === "ar" ? "ar" : ""}" dir="${lang === "ar" ? "rtl" : "ltr"}" lang="${lang}"><h2>${esc(h.t[lang])}</h2>

@@ -4,6 +4,7 @@ import { BY, WORDS } from "./state.js";
 import { THEMES, THEME, BANDS, unitsOf, themeRanks, themeOf, bandOf, getTheme, PACKS, userThemes, findUnit } from "./themes.js";
 import { cloud } from "./cloud.js";
 import { SENT, getSentences, aiCall } from "./ai.js";
+import { TERMS as ATLAS_TERMS, REGIONS as ATLAS_REGIONS } from "./atlas.js";
 import { esc, wordHTML, tile, keyOf, isNoun, gender, posLabel, attachPhotos, sayText } from "./visuals.js";
 
 let H; // UI helpers from main.js: gloss, trW, isAr, spkBtn, speak, toast, openAccount, sentHTML, openWord
@@ -53,7 +54,7 @@ export function renderThemen() {
   main().innerHTML = `<div class="page-head"><div><h1>Themen</h1><p>Lerne in Lektionen à 10 Wörtern, nach Situation geordnet und von leicht nach schwer. Wörter, die zusammen vorkommen, bleiben besser hängen.</p></div></div>
   <div class="panel pad pathbox"><div><b>Woher kommen deine neuen Wörter?</b><p class="muted small" style="margin:2px 0 0">Aktuell: ${esc(pathLabel())}. Wähle ein Thema als Lernweg – oder lerne einfach nach Häufigkeit.</p></div>
     <button class="btn${St.S.path?.mode === "theme" ? "" : " primary"}" data-path="freq">Nach Häufigkeit</button></div>
-  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small" style="font-weight:400">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}</div></div>
+  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small" style="font-weight:400">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">🫀</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
   <div class="section"><h2>Eigene Themen mit KI</h2>
     <div class="panel pad stack"><p class="muted small" style="margin:0">Beschreibe, was du lernen willst – die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
       <textarea id="aiThemeReq" rows="2" maxlength="160" placeholder="z. B. Fach Zahnarzt Düsseldorf – Prothetik · Kardiologie-Station · Arztbrief Innere Medizin">${esc(aiTheme.request)}</textarea>
