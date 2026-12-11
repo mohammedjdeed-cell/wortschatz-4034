@@ -587,3 +587,16 @@ select.input { height: 40px; }
 .wrow { padding: 10px 16px; }
 a.btn { color: var(--fg); } a.btn.primary { color: var(--ink-fg); }
 @media (max-width: 520px) { .wrow:not(.open) .meta .freq { display: none; } .wrow .wtitle { gap: 0 8px; } }
+
+/* ---------- thumb zone: on phones, practice actions sit at the bottom, just above the tab bar ---------- */
+@media (max-width: 720px) {
+  .deck { min-height: calc(100dvh - var(--bar-h) - 68px - env(safe-area-inset-bottom) - 48px); }
+  .deck > .opts, .deck > .answer, .deck > .arts, .deck > .typeform { margin-top: auto; }
+  .deck > .answer, .deck > .arts, .deck > .opts {
+    position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 5;
+    background: var(--bg); padding: 8px 0 4px; box-shadow: 0 -10px 12px -10px var(--bg);
+  }
+  .deck > .opts .opt { min-height: 54px; }
+  .deck > .answer .btn, .arts .artbtn { min-height: 52px; }
+  .deck > .answer + .row, .deck > .answer + .btn.ghost { margin-top: 0; }
+}
