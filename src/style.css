@@ -516,9 +516,9 @@ select.input { height: 40px; }
 @media (min-width: 860px) { .atinfo { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: start; } }
 .atfig { position: relative; aspect-ratio: 1; border-radius: var(--r-sm); overflow: hidden; background: var(--sunk); }
 .atfig img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.atdot { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); background: var(--ink); color: var(--ink-fg); font: 600 0.75rem/1 var(--f-mono); display: grid; place-items: center; box-shadow: var(--shadow-pop); padding: 0; }
+.atdot { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); background: var(--fg); color: var(--bg); font: 600 0.75rem/1 var(--f-mono); display: grid; place-items: center; box-shadow: var(--shadow-pop); padding: 0; }
 @media (pointer: coarse) { .atdot { width: 32px; height: 32px; font-size: 0.82rem; } }
-.atdot.on { background: var(--accent); color: var(--on-accent); transform: translate(-50%, -50%) scale(1.25); }
+.atdot.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), var(--shadow-pop); transform: translate(-50%, -50%) scale(1.25); }
 .atdot.ok { background: var(--good); color: var(--on-accent); } .atdot.no { background: var(--bad); color: var(--on-accent); }
 .atside { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .atlegend { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -613,3 +613,31 @@ a.btn { color: var(--fg); } a.btn.primary { color: var(--ink-fg); }
 .nextcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; color: inherit; text-decoration: none; }
 .nextcard .memo { font-size: 1.4rem; } .nextcard .fill { display: flex; flex-direction: column; }
 @media (hover: hover) { .nextcard:hover { background: var(--hover); } }
+
+/* ---------- FSP readiness ---------- */
+.ready { margin-bottom: var(--s4); }
+.readylist { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s3); }
+@media (min-width: 860px) { .readylist { grid-template-columns: 1fr 1fr; } }
+.readylist a { display: flex; align-items: baseline; gap: var(--s3); color: inherit; text-decoration: none; }
+.readylist .fill { display: flex; flex-direction: column; }
+.readylist .meter { height: 6px; border-radius: 3px; } .readylist .meter i { border-radius: 3px; }
+
+/* ---------- atlas full-screen view ---------- */
+.atzoombtn { position: absolute; top: 8px; right: 8px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-size: 1.1rem; box-shadow: var(--shadow-pop); }
+.atzoom { width: min(980px, 100vw); max-width: 100vw; height: min(100dvh, 100vh); max-height: 100dvh; margin: auto; padding: 0; border: 0; border-radius: var(--r); background: var(--surface); color: var(--fg); display: none; flex-direction: column; }
+.atzoom[open] { display: flex; }
+.atzoom::backdrop { background: rgb(0 0 0 / 0.6); }
+.atzhead { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.atzscroll { flex: 1 1 auto; overflow: auto; touch-action: pan-x pan-y pinch-zoom; background: var(--sunk); min-height: 0; }
+.atzfig { margin: 0 auto; border-radius: 0; max-width: none; }
+.atzleg { padding: 10px 14px; border-top: 1px solid var(--line); max-height: 34vh; overflow: auto; }
+@media (max-width: 720px) { .atzoom { border-radius: 0; width: 100vw; } }
+
+/* ---------- feedback motion (off with reduced motion) + screen-reader helper ---------- */
+@keyframes pop { 40% { transform: scale(1.035); } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.opt.right, .artbtn.right, .sline.good, .tres.good { animation: pop 0.32s ease; }
+.opt.wrong, .artbtn.wrong, .sline.bad { animation: shake 0.36s ease; }
+.ring-fg { transition: stroke-dashoffset 0.6s ease; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.installnote { margin-top: var(--s3); justify-content: space-between; }

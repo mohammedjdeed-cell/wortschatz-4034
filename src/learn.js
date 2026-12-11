@@ -5,7 +5,7 @@ import { THEMES, THEME, BANDS, unitsOf, themeRanks, themeOf, bandOf, getTheme, P
 import { cloud } from "./cloud.js";
 import { SENT, getSentences, aiCall } from "./ai.js";
 import { TERMS as ATLAS_TERMS, REGIONS as ATLAS_REGIONS } from "./atlas.js";
-import { $, mainEl, shuffle, vib } from "./util.js";
+import { $, mainEl, shuffle, vib, announce } from "./util.js";
 import { resultHTML, scoreEmoji } from "./ui.js";
 import { norm as fold2 } from "./search.js";
 import { esc, wordHTML, tile, keyOf, isNoun, gender, posLabel, attachPhotos, sayText } from "./visuals.js";
@@ -235,7 +235,7 @@ function record(q, right) { if (quiz.mode !== "duel") St.quizMark(q.r, right); i
 let quiz = null; // { qs, i, res: [0/1], src, mode: "solo"|"lesson"|"duel", locked }
 function answerOpt(k, after) {
   if (!quiz || quiz.locked) return; const q = quiz.qs[quiz.i]; if (!q || q.t === "type") return; quiz.locked = true;
-  const right = isRight(q, k); quiz.res.push(right ? 1 : 0); quiz.i++; record(q, right); vib(right ? 15 : [30, 40, 30]); // count the answer now, even if the user leaves during the animation
+  const right = isRight(q, k); quiz.res.push(right ? 1 : 0); quiz.i++; record(q, right); vib(right ? 15 : [30, 40, 30]); announce(right ? "Richtig" : `Leider falsch. Richtig: ${sayText(BY.get(q.r))}`); // count the answer now, even if the user leaves during the animation
   document.querySelectorAll(".opt").forEach((b) => { const idx = Number(b.dataset.opt); if (isRight(q, idx)) b.classList.add("right"); else if (idx === k) b.classList.add("wrong"); b.disabled = true; });
   if (q.t !== "de" && q.t !== "art") H.speak(sayText(BY.get(q.r)));
   const cur = quiz; timers.push(setTimeout(() => { cur.locked = false; if (quiz === cur) after(right); }, right ? 750 : 1700));
@@ -245,7 +245,7 @@ function submitQuizTyping(redraw) {
   const q = quiz?.qs[quiz.i]; if (!q || q.t !== "type") return;
   if (q.typed) { quiz.res.push(q.typed.good ? 1 : 0); quiz.i++; record(q, q.typed.good); redraw(); return; }
   const v = $("typeIn")?.value || ""; if (!v.trim()) return; q.input = v;
-  q.typed = checkTyped(BY.get(q.r), v); vib(q.typed.good ? 15 : [30, 40, 30]); H.speak(sayText(BY.get(q.r))); getSentences([q.r]); redraw();
+  q.typed = checkTyped(BY.get(q.r), v); vib(q.typed.good ? 15 : [30, 40, 30]); announce(q.typed.good ? "Richtig" : `Leider falsch. Richtig: ${sayText(BY.get(q.r))}`); H.speak(sayText(BY.get(q.r))); getSentences([q.r]); redraw();
 }
 export function startQuiz(pool, src) {
   leave();
@@ -399,7 +399,7 @@ function answerArt(a) {
   if (!art || art.locked) return; const w = BY.get(art.deck[art.i]); const right = w.p.trim() === a; art.locked = true;
   if (right) { art.ok++; art.streak++; art.best = Math.max(art.best, art.streak); } else art.streak = 0;
   art.i++; const cur = art;
-  vib(right ? 15 : [30, 40, 30]);
+  vib(right ? 15 : [30, 40, 30]); announce(right ? "Richtig" : `Falsch. Richtig: ${w.p.trim()} ${keyOf(w)}`);
   document.querySelectorAll(".artbtn").forEach((b) => { if (b.dataset.art === w.p.trim()) b.classList.add("right"); else if (b.dataset.art === a) b.classList.add("wrong"); b.disabled = true; });
   if (!right) H.speak(sayText(w));
   timers.push(setTimeout(() => { cur.locked = false; if (art === cur) renderArtikel(); }, right ? 500 : 1400));

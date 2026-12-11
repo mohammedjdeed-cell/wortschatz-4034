@@ -6,7 +6,7 @@ import { getSentences, aiCall } from "./ai.js";
 import { esc, wordHTML, keyOf, isNoun, gender, sayText } from "./visuals.js";
 import { learnedPool, wordSpan, sentOf } from "./learn.js";
 import PATTERNS from "./data/patterns.json";
-import { $, mainEl, shuffle, vib } from "./util.js";
+import { $, mainEl, shuffle, vib, announce } from "./util.js";
 import { resultHTML, scoreEmoji } from "./ui.js";
 
 let H; // UI helpers from main.js
@@ -147,7 +147,7 @@ function drawEnd(title) {
 function checkBau(it) {
   const mine = it.placed.map((x) => x.t).join(" ");
   it.ok = mine === it.tk.join(" ") || mine.replace(/[.,!?;:]/g, "") === it.tk.join(" ").replace(/[.,!?;:]/g, "");
-  it.checked = true; sx.res.push(it.ok ? 1 : 0); vib(it.ok ? 15 : [30, 40, 30]);
+  it.checked = true; sx.res.push(it.ok ? 1 : 0); vib(it.ok ? 15 : [30, 40, 30]); announce(it.ok ? "Richtig" : `Nicht ganz. Richtig: ${it.de}`);
   if (it.ok && it.r) addUse(it.r, 1); if (it.ok && it.p) addPat(it.p.id);
   St.save(); H.speak(it.de);
 }
@@ -209,7 +209,7 @@ export function onClick(t) {
   }
   if (d.sopt !== undefined && sx) {
     const it = sx.items[sx.i]; if (!it || it.checked) return true;
-    it.sel = it.opts[Number(d.sopt)]; it.checked = true; const ok = it.sel === it.right; sx.res.push(ok ? 1 : 0); vib(ok ? 15 : [30, 40, 30]);
+    it.sel = it.opts[Number(d.sopt)]; it.checked = true; const ok = it.sel === it.right; sx.res.push(ok ? 1 : 0); vib(ok ? 15 : [30, 40, 30]); announce(ok ? "Richtig" : `Falsch. Richtig: ${it.right}`);
     if (ok && it.p) addPat(it.p.id); St.save(); H.speak(it.kind === "pgap" ? it.p.de : it.de);
     if (it.kind === "pgap") sx.items.splice(sx.i + 1, 0, buildItem(it.p.de, { p: it.p })); // then build the whole sentence
     drawItem(sxTitle(), "#saetze"); return true;

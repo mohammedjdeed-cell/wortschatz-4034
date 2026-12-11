@@ -9,6 +9,7 @@ import * as Saetze from "./saetze.js";
 import * as Voice from "./voice.js";
 import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
+import { readinessHTML } from "./readiness.js";
 import { startTour, tourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
 
@@ -144,11 +145,21 @@ function startHTML() {
     <div class="panel pad">${levelsHTML()}</div>
     ${cloud.enabled && !cloud.user ? `<div class="note mt-m"><span>Mit Konto wird dein Fortschritt auf allen Geräten gespeichert.</span><button class="btn" data-act="account">Anmelden</button></div>` : ""}`;
 }
+/* ---------- install hint (once, until installed or dismissed) ---------- */
+let installEvt = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (view === "heute") renderHeute(); });
+addEventListener("appinstalled", () => { installEvt = null; lsSet("wz-install", "done"); });
+function installHTML() {
+  if (cloud.desktop || lsGet("wz-install") || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (!installEvt && !ios) return "";
+  return `<div class="note installnote"><span>📲 <b>Als App installieren</b> – eigenes Symbol, offline nutzbar${ios ? ": Teilen → „Zum Home-Bildschirm“" : ", Erinnerungen auch auf dem Handy"}.</span><span class="row">${installEvt ? `<button class="btn primary" data-act="install">Installieren</button>` : ""}<button class="btn ghost" data-act="installNo">Später</button></span></div>`;
+}
 function renderHeute() {
   if (!St.S.start) { main.innerHTML = startHTML(); return; }
   const d = new Date();
   main.innerHTML = `<div class="page-head"><div><h1>Heute</h1><p>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · ${Learn.pathChip()}</p></div></div>
-    ${planHTML()}${aiNote()}
+    ${planHTML()}${installHTML()}${aiNote()}
     <div class="section"><div class="row between"><h2 class="m0">Deine Wörter <span class="h-sub">${St.S.today.ranks.length}</span></h2>
       <div class="row"><button class="btn ghost" data-act="expAll">${allOpen ? "Sätze ausblenden" : "Alle Sätze zeigen"}</button><button class="btn" data-act="more">+ ${St.S.goal} Wörter</button></div></div>
     ${St.S.today.ranks.length ? `<ul class="wlist mt-s" id="todayList">${St.S.today.ranks.map(wordRow).join("")}</ul>`
@@ -269,7 +280,7 @@ function renderWoerter(onlyResults) {
     ${list.length > dict.limit ? `<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="moreList" id="moreList">Weitere ${Math.min(120, list.length - dict.limit)} anzeigen</button></div>` : ""}`;
   if (onlyResults && $("dres")) { $("dres").innerHTML = results; syncFilters(); }
   else main.innerHTML = `${wordsHead("dict")}
-    <div class="searchbar"><input id="q" type="search" placeholder="Deutsch, ${isAr() ? "Arabisch" : "Englisch"} oder #Rang" value="${esc(dict.q)}" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
+    <div class="searchbar"><input id="q" type="search" placeholder="Deutsch, ${isAr() ? "Arabisch" : "Englisch"} oder #Rang${matchMedia("(pointer: fine)").matches ? " · Strg K" : ""}" value="${esc(dict.q)}" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
     <div class="filters">${f("pos", "all", "Alle")}${f("pos", "mine", "Meine Wörter")}${f("pos", "noun", "Nomen")}${f("pos", "verb", "Verben")}${f("pos", "adj", "Adjektive")}${f("pos", "prep", "Präpositionen")}${f("pos", "other", "Andere")}<span class="sep"></span>${f("st", "all", "Jeder Status")}${f("st", "new", "Neu")}${f("st", "learn", "Am Lernen")}${f("st", "known", "Bekannt")}</div></div>
     <div id="dres">${results}</div>`;
   const more = $("moreList");
@@ -433,6 +444,7 @@ function renderStand() {
     <div class="stat"><span class="k">Punkte</span><span class="v">${s.xp}</span></div>
     <div class="stat"><span class="k">Nächstes Wort</span><span class="v">#${Math.min(St.S.cursor, MAXR)}</span></div>
   </div>
+  ${readinessHTML()}
   <div class="grid2">
     <div class="panel pad"><div class="panel-head"><h2>Wörterbuch-Karte</h2><div class="legend"><span><i style="background:var(--g4)"></i>Bekannt</span><span><i style="background:var(--learn)"></i>Am Lernen</span><span><i style="background:var(--g0);box-shadow:inset 0 0 0 1px var(--line-strong)"></i>Neu</span></div></div>
       <div id="mapHost"></div><p class="muted small mt-s m0b">Ein Kästchen pro Wort, Rang 1 oben links. Antippen öffnet das Wort.</p></div>
@@ -629,7 +641,7 @@ document.addEventListener("click", (e) => { const a = e.target.closest('a[href="
 function route() {
   const [h, arg = ""] = decodeURIComponent((location.hash || "#heute").slice(1)).split("/");
   const v = VIEWS[h] ? h : "heute";
-  if (v !== view || arg !== viewArg) { Learn.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
+  if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
   render();
   if (view === "karten") getSentences(St.dueDeck().slice(0, 8));
   if (view === "heute" && St.S.start) getSentences([...St.S.today.ranks, ...St.peek(4)]);
@@ -694,6 +706,8 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.rate) { rate = Number(t.dataset.rate); lsSet("wz-rate", rate); speak("Guten Tag"); render(); return; }
   const r = Number(t.dataset.r);
   switch (t.dataset.act) {
+    case "install": if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderHeute(); }); } break;
+    case "installNo": lsSet("wz-install", "later"); renderHeute(); break;
     case "expAll": allOpen = !allOpen; openRows = new Set(); renderHeute(); break;
     case "more": { const n = St.moreWords(St.S.goal); renderHeute(); getSentences([...n, ...St.peek(4)]); break; }
     case "more2": St.moreWords(St.S.goal); location.hash = "heute"; break;
@@ -736,6 +750,11 @@ document.addEventListener("submit", (e) => {
   if (!Saetze.onSubmit(e)) Learn.onSubmit(e);
 });
 document.addEventListener("keydown", (e) => {
+  // Ctrl/⌘+K (or "/" outside text fields): search the dictionary from anywhere
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !$("sheet").open)) {
+    e.preventDefault(); dict.view = "dict"; if (view !== "woerter") location.hash = "woerter"; setTimeout(() => { const q = $("q"); q?.focus(); q?.select(); }, 60); return;
+  }
   if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Atlas.onKey(e, view)) return;
   if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }

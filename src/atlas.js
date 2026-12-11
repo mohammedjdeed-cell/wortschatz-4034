@@ -4,7 +4,7 @@
 import * as St from "./state.js";
 import { esc } from "./visuals.js";
 import ATLAS from "./data/atlas.json";
-import { $, mainEl, shuffle, vib } from "./util.js";
+import { $, mainEl, shuffle, vib, announce } from "./util.js";
 import { resultHTML, scoreEmoji } from "./ui.js";
 
 let H; // UI helpers from main.js: gloss, isAr, spkBtn, speak, toast
@@ -35,10 +35,21 @@ function figHTML(id) {
     ? (target >= 0 ? `<div class="atask"><span class="lbl">Wo ist …? ${q.i + 1}/${q.order.length}</span><div class="word qword">${artWord(labels[target].w)}</div>${H.spkBtn(labels[target].w)}<span class="small muted">Tippe den richtigen Punkt im Bild an.</span></div>`
       : `<div class="atask"><div class="big">${q.ok === q.order.length ? "🏆" : "💪"}</div><b>${q.ok} von ${q.order.length} beim ersten Versuch richtig</b><button class="btn" data-atl-figquiz="0">Beschriftung zeigen</button></div>`)
     : `<ol class="atlegend">${labels.map((l, i) => `<li class="${fig.sel === i ? "on" : ""}"><button class="atleg" data-atl-leg="${i}"><span class="atnum">${i + 1}</span><span class="atw"><span class="word">${artWord(l.w)}</span>${H.isAr() ? `<span class="tr ar" dir="rtl" lang="ar">${esc(l.ar)}</span>` : `<span class="en">${esc(l.en)}</span>`}</span></button>${H.spkBtn(l.w)}</li>`).join("")}</ol>`;
-  return `<div class="panel atinfo" id="atinfo"><div class="atfig"><img src="/atlas/${id}.webp" alt="" onerror="this.closest('.atinfo').remove()">${labels.map(dot).join("")}</div>
+  return `<div class="panel atinfo" id="atinfo"><div class="atfig">${q ? "" : `<button class="atzoombtn" data-atl-zoom="1" aria-label="Bild vergrößern" title="Vergrößern">⤢</button>`}<img src="/atlas/${id}.webp" alt="" onerror="this.closest('.atinfo').remove()">${labels.map(dot).join("")}</div>
     <div class="atside"><div class="row between"><b>Anatomie ${id === "koerper" ? "· Überblick" : "· " + esc(REGION[id].name)}</b>${q ? `<button class="btn ghost" data-atl-figquiz="0">Beenden</button>` : `<button class="btn" data-atl-figquiz="1">Wo ist …? Abfragen</button>`}</div>${legend}</div></div>`;
 }
 const drawFig = () => { const el = $("atinfo"); if (el) el.outerHTML = figHTML(fig.id); };
+/* full-screen view with zoom: the same picture and markers, large, scrollable; legend below */
+let zoom = 1;
+function openZoom() {
+  const labels = fig.id === "koerper" ? ATLAS.body.labels : REGION[fig.id].labels;
+  let d = $("atzoom"); if (!d) { d = document.createElement("dialog"); d.id = "atzoom"; d.className = "atzoom"; document.body.append(d); d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); }
+  const title = fig.id === "koerper" ? "Überblick" : REGION[fig.id].name;
+  d.innerHTML = `<div class="atzhead"><b>${esc(title)}</b><div class="row"><button class="btn" data-atl-z="-1" aria-label="Verkleinern">−</button><button class="btn" data-atl-z="1" aria-label="Vergrößern">+</button><button class="btn" data-atl-zclose="1">Schließen</button></div></div>
+    <div class="atzscroll"><div class="atfig atzfig" style="width:${zoom * 100}%"><img src="/atlas/${fig.id}.webp" alt="">${labels.map((l, i) => `<button class="atdot${fig.sel === i ? " on" : ""}" style="left:${l.x}%;top:${l.y}%" data-atl-zdot="${i}" aria-label="${esc(l.w)}">${i + 1}</button>`).join("")}</div></div>
+    <ol class="atlegend atzleg">${labels.map((l, i) => `<li class="${fig.sel === i ? "on" : ""}"><button class="atleg" data-atl-zdot="${i}"><span class="atnum">${i + 1}</span><span class="atw"><span class="word">${artWord(l.w)}</span>${H.isAr() ? `<span class="tr ar" dir="rtl" lang="ar">${esc(l.ar)}</span>` : `<span class="en">${esc(l.en)}</span>`}</span></button>${H.spkBtn(l.w)}</li>`).join("")}</ol>`;
+  if (!d.open) d.showModal();
+}
 let quiz = null; // { region, qs, i, res, sel }
 
 /** Region picture: generated image if present, emoji otherwise (the <img> removes itself when the file is missing). */
@@ -121,6 +132,10 @@ export function onClick(t) {
     if (q.wrong === null && q.i < q.order.length) { const labels = fig.id === "koerper" ? ATLAS.body.labels : REGION[fig.id].labels; H.speak(labels[q.order[q.i]].w); }
     drawFig(); return true;
   }
+  if (d.atlZoom) { zoom = 1; openZoom(); return true; }
+  if (d.atlZ) { zoom = Math.min(3, Math.max(1, zoom + Number(d.atlZ) * 0.5)); openZoom(); return true; }
+  if (d.atlZclose) { $("atzoom")?.close(); drawFig(); return true; }
+  if (d.atlZdot !== undefined) { const i = Number(d.atlZdot); fig.sel = fig.sel === i ? -1 : i; const labels = fig.id === "koerper" ? ATLAS.body.labels : REGION[fig.id].labels; if (fig.sel >= 0) H.speak(labels[i].w); openZoom(); return true; }
   if (d.atlFigquiz !== undefined) {
     if (d.atlFigquiz === "1") { const labels = fig.id === "koerper" ? ATLAS.body.labels : REGION[fig.id].labels; fig.quiz = { order: shuffle(labels.map((_, i) => i)), i: 0, ok: 0, wrong: null, done: [] }; fig.sel = -1; H.speak(labels[fig.quiz.order[0]].w); }
     else fig.quiz = null;
@@ -135,7 +150,7 @@ export function onClick(t) {
   }
   if (d.atlOpt !== undefined && quiz && quiz.sel === null) {
     const q = quiz.qs[quiz.i]; quiz.sel = Number(d.atlOpt); const ok = q.opts[quiz.sel].id === q.t.id;
-    quiz.res.push(ok ? 1 : 0); if (ok) { (St.S.atlas ||= {})[q.t.id] = 1; St.logPractice(1); } else St.save();
+    quiz.res.push(ok ? 1 : 0); announce(ok ? "Richtig" : `Falsch. Richtig: ${q.t[q.key]}`); if (ok) { (St.S.atlas ||= {})[q.t.id] = 1; St.logPractice(1); } else St.save();
     H.speak(q.t[q.key]); renderQuiz(quiz.region); return true;
   }
   if (d.atlNext && quiz) { quiz.i++; quiz.sel = null; renderQuiz(quiz.region); return true; }
