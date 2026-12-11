@@ -600,3 +600,16 @@ a.btn { color: var(--fg); } a.btn.primary { color: var(--ink-fg); }
   .deck > .answer .btn, .arts .artbtn { min-height: 52px; }
   .deck > .answer + .row, .deck > .answer + .btn.ghost { margin-top: 0; }
 }
+
+/* ---------- finish screen (src/ui.js) ---------- */
+.result { padding: var(--s5) var(--s4); display: flex; flex-direction: column; align-items: center; gap: var(--s3); text-align: center; }
+.result h2 { margin: 0; font-size: 1.35rem; }
+.result p { margin: 0; max-width: 46ch; }
+.resemo { font-size: 2.6rem; line-height: 1; }
+.score { width: min(320px, 100%); display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.score b { color: var(--fg); }
+.meter.big { height: 8px; border-radius: 4px; margin: 0; } .meter.big i { border-radius: 4px; }
+.resact { margin-top: var(--s2); }
+.nextcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; color: inherit; text-decoration: none; }
+.nextcard .memo { font-size: 1.4rem; } .nextcard .fill { display: flex; flex-direction: column; }
+@media (hover: hover) { .nextcard:hover { background: var(--hover); } }

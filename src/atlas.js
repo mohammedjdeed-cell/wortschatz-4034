@@ -5,6 +5,7 @@ import * as St from "./state.js";
 import { esc } from "./visuals.js";
 import ATLAS from "./data/atlas.json";
 import { $, mainEl, shuffle, vib } from "./util.js";
+import { resultHTML, scoreEmoji } from "./ui.js";
 
 let H; // UI helpers from main.js: gloss, isAr, spkBtn, speak, toast
 export function initAtlas(h) { H = h; }
@@ -90,8 +91,8 @@ function renderQuiz(region) {
   const back = `#atlas${region ? "/" + region : ""}`;
   if (quiz.i >= quiz.qs.length) {
     quiz.ended = true; const ok = quiz.res.filter(Boolean).length;
-    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok >= 8 ? "🏆" : "💪"}</div><h2>${ok} von ${quiz.qs.length} richtig</h2><p>Richtig beantwortete Begriffe sind jetzt als gelernt markiert.</p>
-      <div class="row center"><a class="btn" href="${back}">Zum Atlas</a><button class="btn primary" data-atl-again="${region}">Nochmal</button></div></div></div>`;
+    main().innerHTML = resultHTML({ emoji: scoreEmoji(ok, quiz.qs.length), title: "Begriffe-Atlas geschafft", ok, total: quiz.qs.length, text: "Richtig beantwortete Begriffe sind jetzt als gelernt markiert.",
+      actions: `<a class="btn" href="${back}">Zum Atlas</a><button class="btn primary" data-atl-again="${region}">Nochmal</button>`, from: "#atlas" });
     return;
   }
   const q = quiz.qs[quiz.i]; const done = quiz.sel !== null;

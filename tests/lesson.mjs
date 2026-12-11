@@ -38,7 +38,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   }
   console.log(`${name}: ${q} questions`, types);
   if (OUT) await page.screenshot({ path: `${OUT}/${name}-done.png` });
-  const next = await page.$('.empty [data-unit]');
+  const next = await page.$('.result [data-unit]');
   if (!next) fail(`${name}: no Nächste Lektion button`); else { const nid = await next.getAttribute("data-unit"); await next.click(); await page.waitForTimeout(300); h = await page.evaluate(() => location.hash); if (h !== `#lektion/${nid}`) fail(`${name}: next lesson went to ${h}`); else console.log(`${name}: next → ${h}`); }
   // Heute shows "Weiter mit Lektion N" when the path is a theme
   await page.goto(APP + "#thema/medizin"); await page.click('[data-path="theme"]'); await page.goto(APP + "#heute"); await page.waitForTimeout(200);

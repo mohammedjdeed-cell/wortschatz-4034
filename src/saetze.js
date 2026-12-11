@@ -7,6 +7,7 @@ import { esc, wordHTML, keyOf, isNoun, gender, sayText } from "./visuals.js";
 import { learnedPool, wordSpan, sentOf } from "./learn.js";
 import PATTERNS from "./data/patterns.json";
 import { $, mainEl, shuffle, vib } from "./util.js";
+import { resultHTML, scoreEmoji } from "./ui.js";
 
 let H; // UI helpers from main.js
 export function initSaetze(h) { H = h; }
@@ -139,9 +140,9 @@ function drawItem(title, back) {
 function drawEnd(title) {
   const ok = sx.res.filter(Boolean).length; if (!sx.logged) { sx.logged = true; St.logPractice(sx.res.length); }
   const isPat = sx.mode.startsWith("muster");
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok === sx.res.length ? "🏆" : "💪"}</div><h2>${esc(title)}: ${ok} von ${sx.res.length} richtig</h2>
-    <p>${isPat ? "Sprich die Sätze laut nach – so werden sie zu fertigen Bausteinen für die Prüfung." : "Wörter, die du zweimal richtig im Satz benutzt, gelten als „sicher im Satz“."}</p>
-    <div class="row center"><a class="btn" href="#saetze">Übersicht</a><button class="btn primary" data-sx="again">Nochmal</button></div></div></div>`;
+  main().innerHTML = resultHTML({ emoji: scoreEmoji(ok, sx.res.length), title: `${title} geschafft`, ok, total: sx.res.length,
+    text: isPat ? "Sprich die Sätze laut nach – so werden sie zu fertigen Bausteinen für die Prüfung." : "Wörter, die du zweimal richtig im Satz benutzt, gelten als „sicher im Satz“.",
+    actions: `<a class="btn" href="#saetze">Übersicht</a><button class="btn primary" data-sx="again">Nochmal</button>`, from: "#saetze" });
 }
 function checkBau(it) {
   const mine = it.placed.map((x) => x.t).join(" ");

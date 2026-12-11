@@ -38,7 +38,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
     if (OUT && i === 0) await page.screenshot({ path: `${OUT}/${name}-atlas-quiz.png` });
     await page.click('[data-atl-opt="0"]'); await page.click("[data-atl-next]");
   }
-  assert.match(await page.textContent(".empty h2"), /von 10 richtig/);
+  assert.match(await page.textContent(".result .score"), /von 10 richtig/);
   assert.deepEqual(errs, []); console.log(`${name}: atlas OK`);
 }
 await b.close(); console.log("atlas OK");

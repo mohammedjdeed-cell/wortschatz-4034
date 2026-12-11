@@ -6,6 +6,7 @@ import { cloud } from "./cloud.js";
 import { SENT, getSentences, aiCall } from "./ai.js";
 import { TERMS as ATLAS_TERMS, REGIONS as ATLAS_REGIONS } from "./atlas.js";
 import { $, mainEl, shuffle, vib } from "./util.js";
+import { resultHTML, scoreEmoji } from "./ui.js";
 import { norm as fold2 } from "./search.js";
 import { esc, wordHTML, tile, keyOf, isNoun, gender, posLabel, attachPhotos, sayText } from "./visuals.js";
 
@@ -269,9 +270,8 @@ function missedHTML(missed) {
 function renderQuizEnd() {
   quiz.ended = true; const ok = quiz.res.filter(Boolean).length; St.logPractice(quiz.qs.length);
   const missed = [...new Set(quiz.qs.filter((q, i) => !quiz.res[i]).map((q) => q.r))];
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok >= 8 ? "🏆" : ok >= 5 ? "👍" : "💪"}</div><h2>${ok} von ${quiz.qs.length} richtig</h2>
-    ${missedHTML(missed)}
-    <div class="row center">${missed.length ? `<button class="btn" data-missed="${missed.join(",")}">Falsche in den Karteikasten</button>` : ""}<button class="btn primary" data-act="quizAgain">Neues Quiz</button></div></div></div>`;
+  main().innerHTML = resultHTML({ emoji: scoreEmoji(ok, quiz.qs.length), title: "Schnell-Quiz geschafft", ok, total: quiz.qs.length, extra: missedHTML(missed),
+    actions: `${missed.length ? `<button class="btn" data-missed="${missed.join(",")}">Falsche in den Karteikasten</button>` : ""}<button class="btn primary" data-act="quizAgain">Neues Quiz</button>`, from: "#quiz" });
 }
 
 /* ================= LESSON SESSION (Themen → Lernen) ================= */
@@ -329,10 +329,9 @@ export function renderLektion(uid) {
   }
   const lq = les.quiz; const ok = lq.res.filter(Boolean).length; const nx = nextUnit(uid);
   const missed = [...new Set(lq.qs.filter((q, i) => !lq.res[i]).map((q) => q.r))];
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Lektion ${u.n} fertig</h2><p>${ok} von ${lq.res.length} Antworten richtig. Die Wörter liegen jetzt im Karteikasten.</p>
-    ${missedHTML(missed)}
-    <div class="row center"><a class="btn" href="#thema/${u.theme}">Zum Thema</a><button class="btn" data-quiz-unit="${uid}">Nochmal üben</button>${nx ? `<button class="btn primary" data-unit="${nx.id}">Nächste Lektion →</button>` : `<a class="btn primary" href="#karten">Karteikarten</a>`}</div>
-    ${nx ? `<p class="small muted">Als Nächstes: Lektion ${nx.n}${nx.title ? ` · ${esc(nx.title)}` : ""}</p>` : `<p class="small muted">Das war die letzte Lektion dieses Themas.</p>`}</div></div>`;
+  main().innerHTML = resultHTML({ emoji: "✓", title: `Lektion ${u.n} fertig`, ok, total: lq.res.length, text: `Die Wörter liegen jetzt im Karteikasten.${nx ? "" : " Das war die letzte Lektion dieses Themas."}`, extra: missedHTML(missed),
+    actions: `<a class="btn" href="#thema/${u.theme}">Zum Thema</a><button class="btn" data-quiz-unit="${uid}">Nochmal üben</button>${nx ? `<button class="btn primary" data-unit="${nx.id}">Nächste Lektion →</button>` : `<a class="btn primary" href="#karten">Karteikarten</a>`}`,
+    next: nx ? { href: `#lektion/${nx.id}`, emo: "📘", title: `Lektion ${nx.n}${nx.title ? ` · ${nx.title}` : ""}`, sub: getTheme(nx.theme)?.name || "" } : undefined, from: "#lektion" });
 }
 
 /* ================= SCHREIBEN (typed recall, updates the box) ================= */
@@ -406,8 +405,9 @@ function answerArt(a) {
   timers.push(setTimeout(() => { cur.locked = false; if (art === cur) renderArtikel(); }, right ? 500 : 1400));
 }
 function renderArtikelEnd() {
-  St.logPractice(art.deck.length);
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🎯</div><h2>${art.ok} von ${art.deck.length} richtig</h2><p>Längste Serie: ${art.best}</p><div class="row center"><a class="btn" href="#ueben">Zurück</a><button class="btn primary" data-act="artAgain">Nochmal</button></div></div></div>`;
+  if (!art.logged) { art.logged = true; St.logPractice(art.deck.length); }
+  main().innerHTML = resultHTML({ emoji: "🎯", title: "der · die · das geschafft", ok: art.ok, total: art.deck.length, text: `Längste Serie: ${art.best}`,
+    actions: `<a class="btn" href="#ueben">Zurück</a><button class="btn primary" data-act="artAgain">Nochmal</button>`, from: "#artikel" });
 }
 
 /* ================= ERKLÄR'S! (pass-and-play, two teams) ================= */

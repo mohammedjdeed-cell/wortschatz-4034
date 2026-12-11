@@ -53,7 +53,7 @@ function voiceTip() {
   if (/Windows/i.test(ua) && !/Edg\//.test(ua)) return "Tipp: In Microsoft Edge gibt es sehr natürliche Stimmen (Katja, Conrad, Seraphina).";
   return "";
 }
-Voice.onVoices(() => { if (view === "stand" && $("voiceSel") === null && Voice.germanVoices().length) renderStand(); });
+Voice.onVoices(() => { if (view === "einstellungen" && $("voiceSel") === null && Voice.germanVoices().length) renderStand(); });
 const SPK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
 const spkBtn = (text, cls = "") => (Voice.canSpeak ? `<button class="icon-btn ${cls}" data-say="${esc(text)}" aria-label="Vorlesen" title="Vorlesen">${SPK}</button>` : "");
 
@@ -425,7 +425,7 @@ function renderStand() {
   const boxes = [0, 0, 0, 0, 0, 0, 0]; Object.values(St.S.learn).forEach((x) => boxes[Math.min(x.b, 6)]++);
   const max = Math.max(1, ...boxes); const s = St.stats();
   const theme = document.documentElement.dataset.theme || "system";
-  main.innerHTML = `<div class="page-head"><div><h1>Fortschritt</h1><p>${seen.toLocaleString("de-DE")} von ${MAXR.toLocaleString("de-DE")} Wörtern gesehen (${((seen / MAXR) * 100).toFixed(1).replace(".", ",")} %). Laut Jones &amp; Tschirner decken diese Wörter rund 85 % normaler Texte ab.</p></div></div>
+  main.innerHTML = `<div class="page-head"><div><h1>Fortschritt</h1><p>${seen.toLocaleString("de-DE")} von ${MAXR.toLocaleString("de-DE")} Wörtern gesehen (${((seen / MAXR) * 100).toFixed(1).replace(".", ",")} %). Laut Jones &amp; Tschirner decken diese Wörter rund 85 % normaler Texte ab.</p></div><a class="btn" href="#einstellungen">⚙️ Einstellungen</a></div>
   <div class="stats">
     <div class="stat"><span class="k">Bekannt</span><span class="v">${k}</span></div>
     <div class="stat"><span class="k">Am Lernen</span><span class="v">${l}</span></div>
@@ -442,24 +442,40 @@ function renderStand() {
       <div class="panel pad"><div class="panel-head"><h2>Aktivität</h2><span class="muted small">26 Wochen</span></div>${heatmap()}</div>
     </div>
   </div>
-  ${cloud.user ? boardSection() : ""}
-  ${cloud.user ? `<div class="section"><h2>Erinnerung</h2><div class="panel" id="pushBox">${pushHTML()}</div></div>` : ""}
-  <div class="section"><h2>Einstellungen</h2><ul class="panel settings">
-    <li class="stack"><div class="lab"><b>Startniveau</b><span>Ändert nur, wo neue Wörter herkommen. Gelerntes bleibt erhalten.</span></div>${levelsHTML()}</li>
-    <li><div class="lab"><b>Übersetzung</b><span>Bedeutungen und Beispielsätze auf Englisch oder Arabisch</span></div><div class="seg"><button data-lang="en">Englisch</button><button data-lang="ar">العربية</button></div></li>
-    <li><div class="lab"><b>Neue Wörter pro Tag</b></div><div class="seg">${[5, 10, 15, 20, 30].map((n) => `<button data-goal="${n}" aria-pressed="${St.S.goal === n}">${n}</button>`).join("")}</div></li>
-    <li><div class="lab"><b>Darstellung</b></div><div class="seg">${[["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]].map(([k2, l2]) => `<button data-theme="${k2}" aria-pressed="${theme === k2}">${l2}</button>`).join("")}</div></li>
-    <li><div class="lab"><b>Akzentfarbe</b><span>Farbe für Knöpfe, Fortschritt und Auswahl</span></div><div class="seg">${[["petrol", "Petrol"], ["violett", "Violett"], ["tinte", "Tinte"]].map(([k2, l2]) => `<button data-accent="${k2}" aria-pressed="${(document.documentElement.dataset.accent || "petrol") === k2}"><i class="swatch sw-${k2}"></i>${l2}</button>`).join("")}</div></li>
-    <li><div class="lab"><b>Fotos bei Nomen</b><span>Bilder von Wikipedia</span></div><div class="seg"><button data-photos="1" aria-pressed="${photosOn}">An</button><button data-photos="0" aria-pressed="${!photosOn}">Aus</button></div></li>
-    ${voiceRow()}
-    <li><div class="lab"><b>Sprechtempo</b></div><div class="seg">${[[0.7, "Langsam"], [0.9, "Normal"], [1.05, "Schnell"]].map(([v, l2]) => `<button data-rate="${v}" aria-pressed="${rate === v}">${l2}</button>`).join("")}</div></li>
-    <li><div class="lab"><b>Einführung</b><span>Tour durch die App · Tour · جولة تعريفية</span></div><div class="row"><button class="btn" data-act="help">Hilfe zu dieser Seite</button><button class="btn primary" data-act="tourStart">Tour starten</button></div></li>
-    <li><div class="lab"><b>Sicherung</b><span>Fortschritt als Datei speichern oder wiederherstellen</span></div><div class="row"><button class="btn" data-act="export">Exportieren</button><label class="btn">Importieren<input type="file" accept="application/json" id="importFile" hidden></label></div></li>
-    <li><div class="lab"><b>Zurücksetzen</b><span>Löscht deinen gesamten Fortschritt</span></div><div class="row" id="resetBox"><button class="btn danger" data-act="reset">Alles löschen</button></div></li>
-  </ul></div>`;
+  ${cloud.user ? boardSection() : ""}`;
   $("mapHost").appendChild(dictMap());
   const heat = main.querySelector(".heat"); if (heat) heat.scrollLeft = heat.scrollWidth; // narrow screens: show the current week, older weeks scroll in from the left
-  if (cloud.user) { loadBoard(); loadPush(); }
+  if (cloud.user) loadBoard();
+}
+/* ---------- Einstellungen (own page; from the profile sheet and Fortschritt) ---------- */
+function renderSettings() {
+  const theme = document.documentElement.dataset.theme || "system";
+  const li = (b, sub, ctrl, stack = false) => `<li${stack ? ' class="stack"' : ""}><div class="lab"><b>${b}</b>${sub ? `<span>${sub}</span>` : ""}</div>${ctrl}</li>`;
+  const seg = (items, attr, cur) => `<div class="seg">${items.map(([k2, l2]) => `<button data-${attr}="${k2}" aria-pressed="${String(cur) === String(k2)}">${l2}</button>`).join("")}</div>`;
+  main.innerHTML = `<a class="back" href="#stand">← Fortschritt</a><div class="page-head"><div><h1>Einstellungen</h1><p>Wird auf diesem Gerät und – mit Konto – in deinem Lernstand gespeichert.</p></div>
+    <button class="btn" data-act="account">${cloud.user ? "Konto" : "Anmelden"}</button></div>
+  <div class="section mt-0"><h2>Lernen</h2><ul class="panel settings">
+    ${li("Startniveau", "Ändert nur, wo neue Wörter herkommen. Gelerntes bleibt erhalten.", levelsHTML(), true)}
+    ${li("Neue Wörter pro Tag", "", seg([5, 10, 15, 20, 30].map((n) => [n, n]), "goal", St.S.goal))}
+    ${li("Übersetzung", "Bedeutungen und Beispielsätze auf Englisch oder Arabisch", '<div class="seg"><button data-lang="en">Englisch</button><button data-lang="ar">العربية</button></div>')}
+  </ul></div>
+  <div class="section"><h2>Aussehen</h2><ul class="panel settings">
+    ${li("Darstellung", "", seg([["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]], "theme", theme))}
+    ${li("Akzentfarbe", "Farbe für Knöpfe, Fortschritt und Auswahl", `<div class="seg">${[["petrol", "Petrol"], ["violett", "Violett"], ["tinte", "Tinte"]].map(([k2, l2]) => `<button data-accent="${k2}" aria-pressed="${(document.documentElement.dataset.accent || "petrol") === k2}"><i class="swatch sw-${k2}"></i>${l2}</button>`).join("")}</div>`)}
+    ${li("Fotos bei Nomen", "Bilder von Wikipedia", `<div class="seg"><button data-photos="1" aria-pressed="${photosOn}">An</button><button data-photos="0" aria-pressed="${!photosOn}">Aus</button></div>`)}
+  </ul></div>
+  <div class="section"><h2>Sprache &amp; Ton</h2><ul class="panel settings">
+    ${voiceRow()}
+    ${li("Sprechtempo", "", seg([[0.7, "Langsam"], [0.9, "Normal"], [1.05, "Schnell"]], "rate", rate))}
+  </ul></div>
+  ${cloud.user ? `<div class="section"><h2>Erinnerung</h2><div class="panel" id="pushBox">${pushHTML()}</div></div>` : ""}
+  <div class="section"><h2>Hilfe &amp; Daten</h2><ul class="panel settings">
+    ${li("Einführung", "Tour durch die App · جولة تعريفية", '<div class="row"><button class="btn" data-act="help">Hilfe zu dieser Seite</button><button class="btn primary" data-act="tourStart">Tour starten</button></div>')}
+    ${li("Sicherung", "Fortschritt als Datei speichern oder wiederherstellen", '<div class="row"><button class="btn" data-act="export">Exportieren</button><label class="btn">Importieren<input type="file" accept="application/json" id="importFile" hidden></label></div>')}
+    ${li("Zurücksetzen", "Löscht deinen gesamten Fortschritt", '<div class="row" id="resetBox"><button class="btn danger" data-act="reset">Alles löschen</button></div>')}
+  </ul></div>`;
+  syncLang();
+  if (cloud.user) loadPush();
 }
 /* ---------- daily reminder ---------- */
 let push = { loaded: false, on: false, hour: 18, busy: false, err: "" };
@@ -530,12 +546,12 @@ function renderAvatar() {
   else { b.style.backgroundImage = ""; b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`; }
 }
 function openAccount(mode = "in", err = "") {
-  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted m0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>`); return; }
+  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted m0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p><a class="btn" href="#einstellungen" data-act="closeSheet">⚙️ Einstellungen</a>`); return; }
   const u = cloud.user;
   if (u) {
     openSheet(`<h2>Konto</h2><div class="row" style="gap:12px"><span class="avatar" style="width:44px;height:44px;${u.photoURL ? `background-image:url('${esc(u.photoURL)}')` : ""}">${u.photoURL ? "" : esc((u.displayName || u.email || "?")[0].toUpperCase())}</span><div><b>${esc(u.displayName || "Ohne Namen")}</b><div class="muted small">${esc(u.email || "")}</div></div></div>
       <p class="muted small m0">Dein Fortschritt wird automatisch auf allen Geräten gespeichert, auf denen du angemeldet bist.</p>
-      <div class="row end"><button class="btn" data-act="signout">Abmelden</button></div>`); return;
+      <div class="row between"><a class="btn" href="#einstellungen" data-act="closeSheet">⚙️ Einstellungen</a><button class="btn" data-act="signout">Abmelden</button></div>`); return;
   }
   const up = mode === "up";
   openSheet(`<h2>${up ? "Konto erstellen" : "Anmelden"}</h2>
@@ -546,7 +562,8 @@ function openAccount(mode = "in", err = "") {
       <label class="field">Passwort<input name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" minlength="6" required></label>
       ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ""}
       <button class="btn primary block" type="submit">${up ? "Konto erstellen" : "Anmelden"}</button></form>
-    <div class="row between">${up ? `<button class="btn ghost" data-act="mode-in">Ich habe schon ein Konto</button>` : `<button class="btn ghost" data-act="mode-up">Neues Konto erstellen</button><button class="btn ghost" data-act="forgot">Passwort vergessen?</button>`}</div>`);
+    <div class="row between">${up ? `<button class="btn ghost" data-act="mode-in">Ich habe schon ein Konto</button>` : `<button class="btn ghost" data-act="mode-up">Neues Konto erstellen</button><button class="btn ghost" data-act="forgot">Passwort vergessen?</button>`}</div>
+    <a class="btn ghost" href="#einstellungen">⚙️ Einstellungen (auch ohne Konto)</a>`);
   $("authForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
     try { if (up) await cloud.signUpEmail(f.get("name"), f.get("email"), f.get("pw")); else await cloud.signInEmail(f.get("email"), f.get("pw")); closeSheet(); }
@@ -567,7 +584,7 @@ function openSheet(html, r = 0) {
   const d = $("sheet"); if (!d.open) d.showModal(); attachPhotos(d);
 }
 function closeSheet() { $("sheet").close(); sheetWord = 0; }
-$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
+$("sheet").addEventListener("click", (e) => { if (e.target === $("sheet") || e.target.closest('a[href^="#"]')) closeSheet(); });
 $("sheet").addEventListener("close", () => { sheetWord = 0; });
 let tT; function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => (t.hidden = true), 2400); }
 function showTip(e, text) { const t = $("tip"); t.textContent = text; t.hidden = false; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.clientX + 12) + "px"; t.style.top = e.clientY - 34 + "px"; }
@@ -580,9 +597,9 @@ Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
 Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
 
 /* ---------- routing / render ---------- */
-const TAB_OF = { thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
+const TAB_OF = { einstellungen: "stand", thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
 const VIEWS = {
-  heute: () => renderHeute(), karten: () => renderKarten(), woerter: () => renderWoerter(), stand: () => renderStand(),
+  heute: () => renderHeute(), karten: () => renderKarten(), woerter: () => renderWoerter(), stand: () => renderStand(), einstellungen: () => renderSettings(),
   themen: () => Learn.renderThemen(), thema: () => Learn.renderThema(viewArg), lektion: () => Learn.renderLektion(viewArg), ueben: () => Learn.renderUeben(),
   schreiben: () => Learn.renderSchreiben(), quiz: () => Learn.renderQuiz(), artikel: () => Learn.renderArtikel(),
   "desktop-login": () => renderDeskLogin(viewArg), atlas: () => Atlas.renderAtlas(viewArg),
@@ -667,14 +684,14 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.dir) { dir = t.dataset.dir; lsSet("wz-dir", dir); flipped = false; renderKarten(); return; }
   if (t.dataset.pos) { dict.pos = t.dataset.pos; dict.limit = 120; renderWoerter(true); return; }
   if (t.dataset.st) { dict.st = t.dataset.st; dict.limit = 120; renderWoerter(true); return; }
-  if (t.dataset.goal) { St.S.goal = Number(t.dataset.goal); St.save(); renderStand(); return; }
-  if (t.dataset.theme) { const th = t.dataset.theme; if (th === "system") { delete document.documentElement.dataset.theme; try { localStorage.removeItem("wz-theme"); } catch {} } else { document.documentElement.dataset.theme = th; try { localStorage.setItem("wz-theme", th); } catch {} } renderStand(); return; }
-  if (t.dataset.accent) { const a = t.dataset.accent; if (a === "petrol") { delete document.documentElement.dataset.accent; try { localStorage.removeItem("wz-accent"); } catch {} } else { document.documentElement.dataset.accent = a; try { localStorage.setItem("wz-accent", a); } catch {} } renderStand(); return; }
+  if (t.dataset.goal) { St.S.goal = Number(t.dataset.goal); St.save(); render(); return; }
+  if (t.dataset.theme) { const th = t.dataset.theme; if (th === "system") { delete document.documentElement.dataset.theme; try { localStorage.removeItem("wz-theme"); } catch {} } else { document.documentElement.dataset.theme = th; try { localStorage.setItem("wz-theme", th); } catch {} } render(); return; }
+  if (t.dataset.accent) { const a = t.dataset.accent; if (a === "petrol") { delete document.documentElement.dataset.accent; try { localStorage.removeItem("wz-accent"); } catch {} } else { document.documentElement.dataset.accent = a; try { localStorage.setItem("wz-accent", a); } catch {} } render(); return; }
   if (t.dataset.photos) { setPhotos(t.dataset.photos === "1"); location.reload(); return; }
   if (t.dataset.push) { setPush(t.dataset.push === "1"); return; }
   if (t.dataset.board) { St.S.board = { ...(St.S.board || {}), visible: t.dataset.board === "1", name: St.S.board?.name || myBoardName() }; St.save(); renderStand(); toast(St.S.board.visible ? "Du bist jetzt auf der Rangliste" : "Du bist nicht mehr auf der Rangliste"); setTimeout(loadBoard, 1500); return; }
   if (t.dataset.grade) { doAnswer(Number(t.dataset.grade)); return; }
-  if (t.dataset.rate) { rate = Number(t.dataset.rate); lsSet("wz-rate", rate); speak("Guten Tag"); renderStand(); return; }
+  if (t.dataset.rate) { rate = Number(t.dataset.rate); lsSet("wz-rate", rate); speak("Guten Tag"); render(); return; }
   const r = Number(t.dataset.r);
   switch (t.dataset.act) {
     case "expAll": allOpen = !allOpen; openRows = new Set(); renderHeute(); break;
@@ -709,7 +726,7 @@ document.addEventListener("click", async (e) => {
     case "help": openSheet(helpHTML(view)); break;
     case "reset": $("resetBox").innerHTML = `<span class="small">Wirklich alles löschen?</span><button class="btn danger" data-act="resetYes">Ja, löschen</button><button class="btn ghost" data-act="resetNo">Abbrechen</button>`; break;
     case "resetYes": { const g = St.S.goal; St.replaceState(St.fresh()); St.S.goal = g; St.save(); location.hash = "heute"; render(); break; }
-    case "resetNo": renderStand(); break;
+    case "resetNo": render(); break;
   }
 });
 $("accountBtn").addEventListener("click", () => openAccount());

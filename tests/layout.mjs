@@ -3,7 +3,7 @@
 import { createRequire } from "module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const APP = process.env.APP || "http://localhost:4173/";
-const VIEWS = ["heute", "themen", "thema/medizin", "thema/fsp-arzt", "atlas", "atlas/brust", "ueben", "karten", "quiz", "saetze", "woerter", "stand"];
+const VIEWS = ["heute", "themen", "thema/medizin", "thema/fsp-arzt", "atlas", "atlas/brust", "ueben", "karten", "quiz", "saetze", "woerter", "stand", "einstellungen"];
 let fails = 0; const fail = (m) => { fails++; console.log("✗ " + m); };
 const b = await chromium.launch();
 for (const [name, opts] of [["phone", { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true }], ["laptop", { viewport: { width: 1440, height: 900 } }], ["wide", { viewport: { width: 1920, height: 1000 } }]]) {

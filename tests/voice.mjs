@@ -20,7 +20,7 @@ await page.goto(APP); await page.click('[data-start="900"]');
 await page.click(".wrow [data-say]");
 let last = await page.evaluate(() => window.__spoken.at(-1));
 assert.match(last, /^Microsoft Katja Online \(Natural\)/, "best voice by default: " + last);
-await page.goto(APP + "#stand"); await page.waitForTimeout(200);
+await page.goto(APP + "#einstellungen"); await page.waitForTimeout(200);
 const opts = await page.$$eval("#voiceSel option", (x) => x.map((o) => o.textContent));
 console.log("picker:", opts.join(" | "));
 assert.equal(opts.length, 5, "only German voices"); assert.ok(opts[0].startsWith("★ Microsoft Katja") && opts.at(-1).includes("eSpeak"));
