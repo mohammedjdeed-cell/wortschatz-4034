@@ -72,24 +72,28 @@ export function renderThema(id) {
   const bands = BANDS.filter((b) => units.some((u) => u.band === b.id));
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
   <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p></div>
-    <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${id}">Als Lernweg wählen</button>`}<button class="btn primary" data-quiz-theme="${id}">Quiz zum Thema</button></div></div>
-  ${bands.map((b) => `<div class="section"><h2>${b.id} ${b.id === lvl ? '<span class="badge dict">Dein Niveau</span>' : ""}</h2><ul class="units">${units.filter((u) => u.band === b.id).map((u) => unitRow(u)).join("")}</ul></div>`).join("")}`;
+    <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${id}">Als Lernweg wählen</button>`}<button class="btn tonal" data-quiz-theme="${id}">Quiz zum Thema</button></div></div>
+  ${bands.map((b) => `<div class="section${b.id === lvl ? " curband" : ""}"><h2>${b.id} ${b.id === lvl ? '<span class="badge dict">Dein Niveau</span>' : ""}</h2><ul class="units">${units.filter((u) => u.band === b.id).map((u) => unitRow(u)).join("")}</ul></div>`).join("")}`;
+  markNextUnit();
 }
+/** Only the next lesson to learn gets the filled button; the others stay tonal (one primary action per screen). */
+function markNextUnit() { const b = main().querySelector(".curband [data-unit]") || main().querySelector(".units [data-unit]"); b?.classList.replace("tonal", "primary"); }
 function unitRow(u) {
   const s = unitStatus(u);
   const preview = u.ranks.slice(0, 6).map((r) => { const w = BY.get(r); return isNoun(w.p) ? `<span class="g-${gender(w.p)}">${esc(keyOf(w))}</span>` : esc(keyOf(w)); }).join(", ");
   return `<li class="unit ${s.state}"><span class="unum">${s.state === "done" ? icon("check") : u.n}</span>
     <div class="ubody"><b>Lektion ${u.n}${u.title ? ` · ${esc(u.title)}` : ""}</b><span class="small muted">${preview}${u.ranks.length > 6 ? " …" : ""}</span><span class="meter"><i style="width:${(s.seen / s.total) * 100}%"></i></span></div>
     <span class="small muted mono">${s.seen}/${s.total}</span>
-    ${s.state === "done" ? `<button class="btn" data-quiz-unit="${u.id}">Wiederholen</button>` : s.seen === s.total ? `<button class="btn" data-quiz-unit="${u.id}">Üben</button>` : `<button class="btn primary" data-unit="${u.id}">${s.seen ? "Weiterlernen" : "Lernen"}</button>`}</li>`;
+    ${s.state === "done" ? `<button class="btn" data-quiz-unit="${u.id}">Wiederholen</button>` : s.seen === s.total ? `<button class="btn" data-quiz-unit="${u.id}">Üben</button>` : `<button class="btn tonal" data-unit="${u.id}">${s.seen ? "Weiterlernen" : "Lernen"}</button>`}</li>`;
 }
 /** Exam packs and own AI themes: lessons with titles instead of CEFR bands. */
 function renderCourse(t) {
   const units = unitsOf(t.id); const active = St.S.path?.mode === "theme" && St.S.path.theme === t.id;
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
   <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(t.id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p>${t.kind === "pack" ? `<p class="small muted">Wortschatz zur Vorbereitung, nach Prüfungsteilen geordnet – keine offizielle Liste der Kammer.</p>` : t.request ? `<p class="small muted">Anfrage: „${esc(t.request)}“</p>` : ""}</div>
-    <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${t.id}">Als Lernweg wählen</button>`}<button class="btn primary" data-quiz-theme="${t.id}">Quiz</button>${t.kind === "user" ? `<button class="btn ghost danger" data-act="aiThemeDel" data-theme-id="${t.id}">Löschen</button>` : ""}</div></div>
+    <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${t.id}">Als Lernweg wählen</button>`}<button class="btn tonal" data-quiz-theme="${t.id}">Quiz</button>${t.kind === "user" ? `<button class="btn ghost danger" data-act="aiThemeDel" data-theme-id="${t.id}">Löschen</button>` : ""}</div></div>
   <ul class="units">${units.map((u) => unitRow(u)).join("")}</ul>`;
+  markNextUnit();
 }
 
 /* ================= PRACTICE HUB ================= */

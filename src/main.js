@@ -115,7 +115,7 @@ function planHTML() {
   const s = St.stats(); const lesson = Learn.pathLesson();
   const reviewed = Object.values(St.S.learn).filter((L) => L.lap && new Date(L.lap).toDateString() === new Date().toDateString()).length;
   const steps = [
-    { done: false, icon: "eye", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Bild, Bedeutung, Aussprache", href: "#todayList", btn: "Ansehen" },
+    { done: false, icon: "eye", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Antippen zeigt Beispielsätze", href: "#todayList", btn: "Ansehen" },
     { done: s.due === 0, icon: "layers", title: s.due ? `${s.due} ${s.due === 1 ? "Karte" : "Karten"} wiederholen` : "Karteikasten erledigt", sub: s.due ? "Im richtigen Abstand (FSRS)" : `${reviewed} heute wiederholt`, href: "#karten", btn: "Starten" },
     lesson ? { done: false, icon: "book-open", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
       : { done: false, icon: "zap", title: "Schnell-Quiz", sub: "10 gemischte Fragen", href: "#quiz", btn: "Quiz" },
@@ -136,7 +136,7 @@ function wordRow(r) {
   return `<li class="wrow${known ? " done" : ""}${open ? " open" : ""}" data-r="${r}">
     ${tile(w, "", { photo: true })}
     <button class="wmain" data-exp="${r}" aria-expanded="${open}"><span class="wtitle"><span class="word">${wordHTML(w)}</span>${gloss(w)}</span>${metaHTML(w)}</button>
-    <div class="wactions">${spkBtn(sayText(w))}<label class="check" title="${known ? "Haken entfernen = wieder lernen" : "Kenne ich schon – kommt nicht in den Karteikasten"}"><input type="checkbox" data-know="${r}" ${known ? "checked" : ""}>${known ? "Bekannt ✓" : "Kenne ich"}</label></div>
+    <div class="wactions">${spkBtn(sayText(w))}<label class="check" title="${known ? "Haken entfernen = wieder lernen" : "Kenne ich schon – kommt nicht in den Karteikasten"}"><input type="checkbox" data-know="${r}" ${known ? "checked" : ""}>${icon(known ? "circle-check" : "check")}<span class="cklbl">${known ? "Bekannt" : "Kenne ich"}</span></label></div>
     <div class="wbody">${sentHTML(r)}</div>
   </li>`;
 }
@@ -620,8 +620,10 @@ const VIEWS = {
   "desktop-login": () => renderDeskLogin(viewArg), atlas: () => Atlas.renderAtlas(viewArg),
   erklaer: () => Learn.renderErklaer(), duell: () => Learn.renderDuell(viewArg), saetze: () => Saetze.renderSaetze(viewArg),
 };
-let viewArg = "";
+let viewArg = "", lastRoute = "";
 function render() {
+  const route = view + "/" + viewArg; // a new screen fades in; re-renders of the same screen don't
+  if (route !== lastRoute) { lastRoute = route; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
   const tab = TAB_OF[view] || view;
   document.querySelectorAll("#dock a").forEach((a) => (a.dataset.v === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   (VIEWS[view] || VIEWS.heute)();
