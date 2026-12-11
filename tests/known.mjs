@@ -17,7 +17,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   await page.waitForTimeout(200);
   assert.deepEqual(await ranks(), before, `${name}: list changed after Kenne ich`);
   assert.equal(await page.$$eval("#todayList .wrow.done", (x) => x.length), 3, `${name}: 3 rows marked`);
-  assert.match(await page.textContent("#stats"), /Heute\s*3\s*\/\s*10/, `${name}: stats count known as done`);
+  assert.match(await page.textContent("#stats"), /3\s*\/\s*10\s*Heute/, `${name}: stats count known as done`);
   await page.reload(); await page.waitForTimeout(200);
   assert.deepEqual(await ranks(), before, `${name}: list changed after reload`);
   await page.click(`.wrow[data-r="${before[0]}"] .check`); await page.waitForTimeout(150); // undo

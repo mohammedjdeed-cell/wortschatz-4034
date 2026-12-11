@@ -104,43 +104,55 @@ function levelsHTML() {
 
 /* ---------- Heute ---------- */
 function statsHTML() {
-  const s = St.stats(); const pct = s.todayTotal ? (s.todayDone / s.todayTotal) * 100 : 0;
-  return `<div class="stats" id="stats">
-    <div class="stat"><span class="k">Heute</span><span class="v">${s.todayDone}<small> / ${s.todayTotal}</small></span><div class="meter"><i style="width:${pct}%"></i></div></div>
-    <div class="stat"><span class="k">Fällig</span><span class="v">${s.due}</span></div>
-    <div class="stat"><span class="k">Serie</span><span class="v">${s.streak}<small> ${s.streak === 1 ? "Tag" : "Tage"}</small></span></div>
-    <div class="stat"><span class="k">Am Lernen</span><span class="v">${s.learning}</span></div>
-    <div class="stat"><span class="k">Bekannt</span><span class="v">${s.known}</span></div>
-  </div>`;
+  const s = St.stats();
+  return `<div class="planstats" id="stats"><span><b class="mono">${s.todayDone}</b> / ${s.todayTotal} Heute</span><span><b class="mono">${s.streak}</b> ${s.streak === 1 ? "Tag" : "Tage"} Serie</span><span><b class="mono">${s.learning}</b> am Lernen</span><span><b class="mono">${s.known}</b> bekannt</span></div>`;
 }
+const ring = (pct, label) => { const c = 2 * Math.PI * 26; return `<svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="ring-bg"/><circle cx="32" cy="32" r="26" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pct))}"/></svg><span class="ringlbl">${label}</span>`; };
+/** Today's plan: look at the new words, review due cards, then the lesson (theme path) or a quiz. One "Weiter" button = next open step. */
+function planHTML() {
+  const s = St.stats(); const lesson = Learn.pathLesson();
+  const reviewed = Object.values(St.S.learn).filter((L) => L.lap && new Date(L.lap).toDateString() === new Date().toDateString()).length;
+  const steps = [
+    { done: false, icon: "👀", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Bild, Bedeutung, 🔊 – Sätze per Antippen", href: "#todayList", btn: "Ansehen" },
+    { done: s.due === 0, icon: "🗂️", title: s.due ? `${s.due} ${s.due === 1 ? "Karte" : "Karten"} wiederholen` : "Karteikasten erledigt", sub: s.due ? "Im richtigen Abstand (FSRS)" : `${reviewed} heute wiederholt`, href: "#karten", btn: "Starten" },
+    lesson ? { done: false, icon: "📘", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
+      : { done: false, icon: "❓", title: "Schnell-Quiz", sub: "10 gemischte Fragen zu deinen Wörtern", href: "#quiz", btn: "Quiz" },
+  ];
+  const next = steps.find((x, k) => k > 0 && !x.done) || steps[2];
+  const pct = s.todayTotal ? s.todayDone / s.todayTotal : 1;
+  return `<section class="panel plan" aria-label="Dein Plan für heute">
+    <div class="planhead"><div class="ringwrap">${ring(pct, `${Math.round(pct * 100)}%`)}</div>
+      <div class="fill"><b>Dein Plan für heute</b>${statsHTML()}</div>
+      <a class="btn primary big plango" href="${next.href}">Weiter: ${next.btn} →</a></div>
+    <ol class="steps">${steps.map((x, k) => `<li class="${x.done ? "done" : ""}"><span class="stepn">${x.done ? "✓" : k + 1}</span><span class="stepemo" aria-hidden="true">${x.icon}</span><span class="fill"><b>${x.title}</b><span class="small muted">${x.sub}</span></span><a class="btn${x === next ? " primary" : ""}" href="${x.href}">${x.btn}</a></li>`).join("")}</ol>
+  </section>`;
+}
+let openRows = new Set(); let allOpen = false; // Heute: which word rows show their sentences
 function wordRow(r) {
   const w = BY.get(r); if (!w) return "";
-  const known = !!St.S.known[r];
-  return `<li class="wrow${known ? " done" : ""}" data-r="${r}">
+  const known = !!St.S.known[r]; const open = allOpen || openRows.has(r);
+  return `<li class="wrow${known ? " done" : ""}${open ? " open" : ""}" data-r="${r}">
     ${tile(w, "", { photo: true })}
-    <div class="wmain"><div class="wtitle"><span class="word">${wordHTML(w)}</span>${gloss(w)}</div>${metaHTML(w)}</div>
+    <button class="wmain" data-exp="${r}" aria-expanded="${open}"><span class="wtitle"><span class="word">${wordHTML(w)}</span>${gloss(w)}</span>${metaHTML(w)}</button>
     <div class="wactions">${spkBtn(sayText(w))}<label class="check" title="${known ? "Haken entfernen = wieder lernen" : "Kenne ich schon – kommt nicht in den Karteikasten"}"><input type="checkbox" data-know="${r}" ${known ? "checked" : ""}>${known ? "Bekannt ✓" : "Kenne ich"}</label></div>
     <div class="wbody">${sentHTML(r)}</div>
   </li>`;
 }
 function startHTML() {
   return `<div class="page-head"><div><h1>Wo möchtest du anfangen?</h1>
-      <p>Jeden Tag ${St.S.goal} Wörter aus dem Häufigkeitswörterbuch von Jones &amp; Tschirner, die häufigsten zuerst. Wörter, die du schon kennst, hakst du ab – dann kommt sofort ein neues.</p></div></div>
+      <p>Jeden Tag ${St.S.goal} Wörter aus dem Häufigkeitswörterbuch von Jones &amp; Tschirner, die häufigsten zuerst. Wörter, die du schon kennst, hakst du ab.</p></div></div>
     <div class="panel pad">${levelsHTML()}</div>
     ${cloud.enabled && !cloud.user ? `<div class="note mt-m"><span>Mit Konto wird dein Fortschritt auf allen Geräten gespeichert.</span><button class="btn" data-act="account">Anmelden</button></div>` : ""}`;
 }
-function nextLessonHTML() {
-  const u = Learn.pathLesson(); if (!u) return "";
-  return `<a class="panel pad nextles" href="#lektion/${u.id}"><span class="lbl">Dein Lernweg</span><b>Weiter mit Lektion ${u.n}${u.title ? ` · ${esc(u.title)}` : ""}</b><span class="btn primary">Lernen →</span></a>`;
-}
 function renderHeute() {
   if (!St.S.start) { main.innerHTML = startHTML(); return; }
-  const d = new Date(); const s = St.stats();
-  main.innerHTML = `<div class="page-head"><div><h1>Heute</h1><p>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · ${Learn.pathChip()}</p></div>
-      <div class="row"><button class="btn" data-act="more">+ ${St.S.goal} Wörter</button><button class="btn primary" data-act="practice">Üben${s.due ? ` · ${s.due}` : ""}</button></div></div>
-    ${statsHTML()}${nextLessonHTML()}${aiNote()}
-    ${St.S.today.ranks.length ? `<ul class="wlist" id="todayList">${St.S.today.ranks.map(wordRow).join("")}</ul>`
-      : `<div class="panel empty"><div class="big">🏆</div><h2>Alle 4034 Wörter geschafft</h2><p>Du hast das ganze Wörterbuch durchgearbeitet.</p></div>`}`;
+  const d = new Date();
+  main.innerHTML = `<div class="page-head"><div><h1>Heute</h1><p>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · ${Learn.pathChip()}</p></div></div>
+    ${planHTML()}${aiNote()}
+    <div class="section"><div class="row between"><h2 class="m0">Deine Wörter <span class="h-sub">${St.S.today.ranks.length}</span></h2>
+      <div class="row"><button class="btn ghost" data-act="expAll">${allOpen ? "Sätze ausblenden" : "Alle Sätze zeigen"}</button><button class="btn" data-act="more">+ ${St.S.goal} Wörter</button></div></div>
+    ${St.S.today.ranks.length ? `<ul class="wlist mt-s" id="todayList">${St.S.today.ranks.map(wordRow).join("")}</ul>`
+      : `<div class="panel empty"><div class="big">🏆</div><h2>Alle 4034 Wörter geschafft</h2><p>Du hast das ganze Wörterbuch durchgearbeitet.</p></div>`}</div>`;
   attachPhotos(main);
 }
 
@@ -596,6 +608,7 @@ let rs = 0; function renderSoon() { cancelAnimationFrame(rs); rs = requestAnimat
   if (sheetWord && $("sheetSent")) $("sheetSent").innerHTML = sentHTML(sheetWord);
 }); }
 onAI(renderSoon);
+document.addEventListener("click", (e) => { const a = e.target.closest('a[href="#todayList"]'); if (!a) return; e.preventDefault(); $("todayList")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 function route() {
   const [h, arg = ""] = decodeURIComponent((location.hash || "#heute").slice(1)).split("/");
   const v = VIEWS[h] ? h : "heute";
@@ -614,7 +627,7 @@ document.addEventListener("change", (e) => {
     const row = e.target.closest(".wrow"); const on = e.target.checked;
     if (on) St.markKnown(r); else St.unmarkKnown(r);
     row.outerHTML = wordRow(r); attachPhotos(document.querySelector(`.wrow[data-r="${r}"]`));
-    $("stats").outerHTML = statsHTML();
+    const plan = main.querySelector(".plan"); if (plan) plan.outerHTML = planHTML();
     toast(on ? `„${BY.get(r).w}“ als bekannt markiert – bleibt in deiner Liste` : `„${BY.get(r).w}“ wieder im Karteikasten`);
   }
   if (e.target.id === "importFile") importBackup(e.target.files[0]);
@@ -634,6 +647,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.say) { e.stopPropagation(); speak(t.dataset.say); return; }
   if (t.id === "flipInner") { flip(); return; }
   if (t.dataset.open) { openWord(Number(t.dataset.open)); return; }
+  if (t.dataset.exp) { const r = Number(t.dataset.exp); const row = t.closest(".wrow"); const open = !row.classList.contains("open"); row.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); if (open) { openRows.add(r); getSentences([r]); } else openRows.delete(r); return; }
   if (t.dataset.welcome) {
     const w = t.dataset.welcome; closeSheet();
     if (w === "skip") { try { localStorage.setItem("wz-tour", "1"); } catch {} return; }
@@ -663,6 +677,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.rate) { rate = Number(t.dataset.rate); lsSet("wz-rate", rate); speak("Guten Tag"); renderStand(); return; }
   const r = Number(t.dataset.r);
   switch (t.dataset.act) {
+    case "expAll": allOpen = !allOpen; openRows = new Set(); renderHeute(); break;
     case "more": { const n = St.moreWords(St.S.goal); renderHeute(); getSentences([...n, ...St.peek(4)]); break; }
     case "more2": St.moreWords(St.S.goal); location.hash = "heute"; break;
     case "practice": location.hash = "karten"; break;
