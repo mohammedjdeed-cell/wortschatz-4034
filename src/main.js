@@ -437,6 +437,7 @@ function renderStand() {
     <li><div class="lab"><b>Übersetzung</b><span>Bedeutungen und Beispielsätze auf Englisch oder Arabisch</span></div><div class="seg"><button data-lang="en">Englisch</button><button data-lang="ar">العربية</button></div></li>
     <li><div class="lab"><b>Neue Wörter pro Tag</b></div><div class="seg">${[5, 10, 15, 20, 30].map((n) => `<button data-goal="${n}" aria-pressed="${St.S.goal === n}">${n}</button>`).join("")}</div></li>
     <li><div class="lab"><b>Darstellung</b></div><div class="seg">${[["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]].map(([k2, l2]) => `<button data-theme="${k2}" aria-pressed="${theme === k2}">${l2}</button>`).join("")}</div></li>
+    <li><div class="lab"><b>Akzentfarbe</b><span>Farbe für Knöpfe, Fortschritt und Auswahl</span></div><div class="seg">${[["petrol", "Petrol"], ["violett", "Violett"], ["tinte", "Tinte"]].map(([k2, l2]) => `<button data-accent="${k2}" aria-pressed="${(document.documentElement.dataset.accent || "petrol") === k2}"><i class="swatch sw-${k2}"></i>${l2}</button>`).join("")}</div></li>
     <li><div class="lab"><b>Fotos bei Nomen</b><span>Bilder von Wikipedia</span></div><div class="seg"><button data-photos="1" aria-pressed="${photosOn}">An</button><button data-photos="0" aria-pressed="${!photosOn}">Aus</button></div></li>
     ${voiceRow()}
     <li><div class="lab"><b>Sprechtempo</b></div><div class="seg">${[[0.7, "Langsam"], [0.9, "Normal"], [1.05, "Schnell"]].map(([v, l2]) => `<button data-rate="${v}" aria-pressed="${rate === v}">${l2}</button>`).join("")}</div></li>
@@ -653,6 +654,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.st) { dict.st = t.dataset.st; dict.limit = 120; renderWoerter(true); return; }
   if (t.dataset.goal) { St.S.goal = Number(t.dataset.goal); St.save(); renderStand(); return; }
   if (t.dataset.theme) { const th = t.dataset.theme; if (th === "system") { delete document.documentElement.dataset.theme; try { localStorage.removeItem("wz-theme"); } catch {} } else { document.documentElement.dataset.theme = th; try { localStorage.setItem("wz-theme", th); } catch {} } renderStand(); return; }
+  if (t.dataset.accent) { const a = t.dataset.accent; if (a === "petrol") { delete document.documentElement.dataset.accent; try { localStorage.removeItem("wz-accent"); } catch {} } else { document.documentElement.dataset.accent = a; try { localStorage.setItem("wz-accent", a); } catch {} } renderStand(); return; }
   if (t.dataset.photos) { setPhotos(t.dataset.photos === "1"); location.reload(); return; }
   if (t.dataset.push) { setPush(t.dataset.push === "1"); return; }
   if (t.dataset.board) { St.S.board = { ...(St.S.board || {}), visible: t.dataset.board === "1", name: St.S.board?.name || myBoardName() }; St.save(); renderStand(); toast(St.S.board.visible ? "Du bist jetzt auf der Rangliste" : "Du bist nicht mehr auf der Rangliste"); setTimeout(loadBoard, 1500); return; }
