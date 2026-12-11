@@ -1,6 +1,7 @@
 // Themes (learning path), practice modes (typing, quiz, der/die/das) and two-player games (Erklär's!, Wort-Duell).
 import * as St from "./state.js";
 import { BY, WORDS } from "./state.js";
+import { icon, glyph } from "./icons.js";
 import { THEMES, THEME, BANDS, unitsOf, themeRanks, themeOf, bandOf, getTheme, PACKS, userThemes, findUnit } from "./themes.js";
 import { cloud } from "./cloud.js";
 import { SENT, getSentences, aiCall } from "./ai.js";
@@ -37,7 +38,7 @@ function themeProgress(id) {
 function pathLabel() {
   const p = St.S.path;
   const t = p?.mode === "theme" && getTheme(p.theme);
-  return t ? `${t.emoji} ${t.name}` : "Nach Häufigkeit";
+  return t ? t.name : "Nach Häufigkeit";
 }
 export function pathChip() {
   return `<a class="pathchip" href="#themen" title="Lernweg ändern"><span class="muted">Lernweg:</span> ${esc(pathLabel())}</a>`;
@@ -45,21 +46,21 @@ export function pathChip() {
 function themeCard(t) {
   const p = themeProgress(t.id); const inBand = t.kind === "pack" || t.kind === "user" ? 0 : themeRanks(t.id).filter((r) => bandOf(r) === levelOf()).length;
   const active = St.S.path?.mode === "theme" && St.S.path.theme === t.id;
-  return `<a class="theme${active ? " active" : ""}" href="#thema/${t.id}"><span class="temo">${t.emoji}</span><span class="tbody"><b>${esc(t.name)}</b><span class="muted small">${esc(t.desc)}</span>
+  return `<a class="theme${active ? " active" : ""}" href="#thema/${t.id}"><span class="temo">${glyph(t.emoji)}</span><span class="tbody"><b>${esc(t.name)}</b><span class="muted small">${esc(t.desc)}</span>
     <span class="meter"><i style="width:${(p.seen / Math.max(1, p.total)) * 100}%"></i></span><span class="tmeta">${p.seen}/${p.total} Wörter · ${t.kind === "pack" || t.kind === "user" ? `${unitsOf(t.id).length} Lektionen` : `${inBand} auf ${levelOf()}`}</span></span>${active ? '<span class="badge dict">Lernweg</span>' : ""}</a>`;
 }
 export function renderThemen() {
   const lvl = levelOf();
   const rec = ["medizin", "koerper", ...THEMES.map((t) => t.id).filter((id) => !["medizin", "koerper", "basis"].includes(id)).sort((a, b) => themeRanks(b).filter((r) => bandOf(r) === lvl).length - themeRanks(a).filter((r) => bandOf(r) === lvl).length).slice(0, 1)];
-  main().innerHTML = `<div class="page-head"><div><h1>Themen</h1><p>Lerne in Lektionen à 10 Wörtern, nach Situation geordnet und von leicht nach schwer. Wörter, die zusammen vorkommen, bleiben besser hängen.</p></div></div>
-  <div class="panel pad pathbox"><div><b>Woher kommen deine neuen Wörter?</b><p class="muted small" style="margin:2px 0 0">Aktuell: ${esc(pathLabel())}. Wähle ein Thema als Lernweg – oder lerne einfach nach Häufigkeit.</p></div>
-    <button class="btn${St.S.path?.mode === "theme" ? "" : " primary"}" data-path="freq">Nach Häufigkeit</button></div>
-  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small h-sub">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">🫀</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
-  <div class="section"><h2>Eigene Themen mit KI</h2>
-    <div class="panel pad stack"><p class="muted small m0">Beschreibe, was du lernen willst – die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
+  main().innerHTML = `<div class="page-head"><div><h1>Themen</h1></div></div>
+  <div class="panel pad pathbox"><div><span class="muted small">Dein Lernweg</span><b class="pathname">${esc(pathLabel())}</b></div>
+    ${St.S.path?.mode === "theme" ? `<button class="btn" data-path="freq">Nach Häufigkeit lernen</button>` : `<span class="small muted">Wähle unten ein Thema</span>`}</div>
+  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small h-sub">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">${icon("heart-pulse")}</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
+  <div class="section"><h2>Eigene Themen</h2>
+    <details class="panel aibuild"${aiTheme.request || aiTheme.busy || aiTheme.draft || aiTheme.err ? " open" : ""}><summary>${icon("sparkles")}<span class="fill"><b>Thema mit KI erstellen</b><span class="small muted">Beschreiben, was du lernen willst</span></span>${icon("chevron-right", "chev")}</summary><div class="stack aibody"><p class="muted small m0">Die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
       <textarea id="aiThemeReq" rows="2" maxlength="160" placeholder="z. B. Fach Zahnarzt Düsseldorf – Prothetik · Kardiologie-Station · Arztbrief Innere Medizin">${esc(aiTheme.request)}</textarea>
       <div class="row end"><div class="seg" role="group" aria-label="Lektionen">${[2, 3, 4, 5].map((n) => `<button data-ain="${n}" aria-pressed="${aiTheme.units === n}">${n} Lektionen</button>`).join("")}</div><button class="btn primary" data-act="aiThemeGo">Thema erstellen</button></div>
-      <div id="aiThemeOut">${aiThemeHTML()}</div></div>
+      <div id="aiThemeOut">${aiThemeHTML()}</div></div></details>
     ${userThemes().length ? `<div class="themes" style="margin-top:10px">${userThemes().map(themeCard).join("")}</div>` : ""}</div>
   <div class="section"><h2>Empfohlen für dich <span class="muted small h-sub">Niveau ${lvl}</span></h2><div class="themes">${rec.map((id) => themeCard(THEME[id])).join("")}</div></div>
   <div class="section"><h2>Alle Themen</h2><div class="themes">${THEMES.filter((t) => !rec.includes(t.id)).map(themeCard).join("")}</div></div>`;
@@ -70,14 +71,14 @@ export function renderThema(id) {
   const units = unitsOf(id); const lvl = levelOf(); const active = St.S.path?.mode === "theme" && St.S.path.theme === id;
   const bands = BANDS.filter((b) => units.some((u) => u.band === b.id));
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
-  <div class="page-head"><div><h1>${t.emoji} ${esc(t.name)}</h1><p>${themeRanks(id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p></div>
+  <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p></div>
     <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${id}">Als Lernweg wählen</button>`}<button class="btn primary" data-quiz-theme="${id}">Quiz zum Thema</button></div></div>
   ${bands.map((b) => `<div class="section"><h2>${b.id} ${b.id === lvl ? '<span class="badge dict">Dein Niveau</span>' : ""}</h2><ul class="units">${units.filter((u) => u.band === b.id).map((u) => unitRow(u)).join("")}</ul></div>`).join("")}`;
 }
 function unitRow(u) {
   const s = unitStatus(u);
   const preview = u.ranks.slice(0, 6).map((r) => { const w = BY.get(r); return isNoun(w.p) ? `<span class="g-${gender(w.p)}">${esc(keyOf(w))}</span>` : esc(keyOf(w)); }).join(", ");
-  return `<li class="unit ${s.state}"><span class="unum">${s.state === "done" ? "✓" : u.n}</span>
+  return `<li class="unit ${s.state}"><span class="unum">${s.state === "done" ? icon("check") : u.n}</span>
     <div class="ubody"><b>Lektion ${u.n}${u.title ? ` · ${esc(u.title)}` : ""}</b><span class="small muted">${preview}${u.ranks.length > 6 ? " …" : ""}</span><span class="meter"><i style="width:${(s.seen / s.total) * 100}%"></i></span></div>
     <span class="small muted mono">${s.seen}/${s.total}</span>
     ${s.state === "done" ? `<button class="btn" data-quiz-unit="${u.id}">Wiederholen</button>` : s.seen === s.total ? `<button class="btn" data-quiz-unit="${u.id}">Üben</button>` : `<button class="btn primary" data-unit="${u.id}">${s.seen ? "Weiterlernen" : "Lernen"}</button>`}</li>`;
@@ -86,7 +87,7 @@ function unitRow(u) {
 function renderCourse(t) {
   const units = unitsOf(t.id); const active = St.S.path?.mode === "theme" && St.S.path.theme === t.id;
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
-  <div class="page-head"><div><h1>${t.emoji} ${esc(t.name)}</h1><p>${themeRanks(t.id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p>${t.kind === "pack" ? `<p class="small muted">Wortschatz zur Vorbereitung, nach Prüfungsteilen geordnet – keine offizielle Liste der Kammer.</p>` : t.request ? `<p class="small muted">Anfrage: „${esc(t.request)}“</p>` : ""}</div>
+  <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(t.id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p>${t.kind === "pack" ? `<p class="small muted">Wortschatz zur Vorbereitung, nach Prüfungsteilen geordnet – keine offizielle Liste der Kammer.</p>` : t.request ? `<p class="small muted">Anfrage: „${esc(t.request)}“</p>` : ""}</div>
     <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${t.id}">Als Lernweg wählen</button>`}<button class="btn primary" data-quiz-theme="${t.id}">Quiz</button>${t.kind === "user" ? `<button class="btn ghost danger" data-act="aiThemeDel" data-theme-id="${t.id}">Löschen</button>` : ""}</div></div>
   <ul class="units">${units.map((u) => unitRow(u)).join("")}</ul>`;
 }
@@ -94,24 +95,24 @@ function renderCourse(t) {
 /* ================= PRACTICE HUB ================= */
 export function renderUeben() {
   const due = St.S.start ? St.dueDeck().length : 0; const n = learnedPool().length;
-  const card = (href, emo, title, desc, extra = "") => `<a class="mode" href="${href}"><span class="memo">${emo}</span><span class="mbody"><b>${title}</b><span class="muted small">${desc}</span></span>${extra}</a>`;
-  main().innerHTML = `<div class="page-head"><div><h1>Üben</h1><p>Abwechslung hilft beim Behalten: erst wiedererkennen, dann selbst schreiben, dann im Satz und im Spiel benutzen.</p></div></div>
+  const card = (href, emo, title, desc, extra = "") => `<a class="mode" href="${href}"><span class="memo">${glyph(emo)}</span><span class="mbody"><b>${title}</b><span class="muted small">${desc}</span></span>${extra}${icon("chevron-right", "chev")}</a>`;
+  main().innerHTML = `<div class="page-head"><div><h1>Üben</h1></div></div>
   <div class="section mt-0"><h2>Wiederholen <span class="h-sub">im richtigen Abstand</span></h2><div class="modes">
-    ${card("#karten", "🗂️", "Karteikarten", "Wiederholen im richtigen Abstand (FSRS, 90 % Behalten)", due ? `<span class="badge dict">${due} fällig</span>` : "")}
-    ${card("#schreiben", "⌨️", "Schreiben", "Bedeutung sehen, deutsches Wort mit Artikel tippen", due ? `<span class="badge">${due} fällig</span>` : "")}
+    ${card("#karten", "🗂️", "Karteikarten", "Fällige Karten", due ? `<span class="badge dict">${due} fällig</span>` : "")}
+    ${card("#schreiben", "⌨️", "Schreiben", "Wort mit Artikel tippen", "")}
   </div></div>
   <div class="section"><h2>Trainieren</h2><div class="modes">
-    ${card("#quiz", "❓", "Schnell-Quiz", "10 Fragen: Bedeutung, Hören, Lücke, Artikel – ähnliche Wörter als Falle", `<span class="badge">${n} Wörter</span>`)}
-    ${card("#artikel", "🎯", "der · die · das", "Artikel-Training im Sekundentakt")}
-    ${card("#saetze", "🧱", "Sätze", "Satzbau, Kasus-Lücken, eigene Sätze mit KI-Korrektur, Satzmuster")}
+    ${card("#quiz", "❓", "Schnell-Quiz", "10 gemischte Fragen")}
+    ${card("#artikel", "🎯", "der · die · das", "Artikel im Sekundentakt")}
+    ${card("#saetze", "🧱", "Sätze", "Satzbau, Kasus, eigene Sätze")}
   </div></div>
   <div class="section"><h2>Prüfung <span class="h-sub">Fachsprachprüfung</span></h2><div class="modes">
-    ${card("#atlas", "🫀", "FSP Begriffe-Atlas", "Patientenwort → Fachbegriff → Arztbrief, Anatomie mit Beschriftung", `<span class="badge">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length}</span>`)}
-    ${card("#thema/fsp-arzt", "🩺", "FSP Arzt · Düsseldorf", "Wortschatz nach Prüfungsteilen in Lektionen")}
+    ${card("#atlas", "🫀", "FSP Begriffe-Atlas", "Laien- und Fachbegriffe", `<span class="badge">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length}</span>`)}
+    ${card("#thema/fsp-arzt", "🩺", "FSP Arzt · Düsseldorf", "Lektionen nach Prüfungsteil")}
   </div></div>
   <div class="section"><h2>Zu zweit</h2><div class="modes">
-    ${card("#erklaer", "🗣️", "Erklär’s!", "Ein Handy, zwei Teams: Wort auf Deutsch erklären, ohne es zu sagen")}
-    ${card("#duell", "⚔️", "Wort-Duell", "Online gegen Freunde – jeder mit eigenem Konto, gleiche 10 Fragen")}
+    ${card("#erklaer", "🗣️", "Erklär’s!", "Zwei Teams, ein Handy")}
+    ${card("#duell", "⚔️", "Wort-Duell", "Online gegen Freunde")}
   </div></div>`;
 }
 /** Words the learner has met: box + known + own words; falls back to their level band. */
@@ -356,7 +357,7 @@ export function checkTyped(w, input) {
 }
 export function renderSchreiben() {
   const deck = St.S.start ? St.dueDeck() : [];
-  if (!deck.length) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Keine Karten fällig</h2><p>Lerne neue Wörter oder mach ein Quiz.</p><div class="row center"><a class="btn" href="#themen">Themen</a><a class="btn primary" href="#quiz">Quiz</a></div></div></div>`; return; }
+  if (!deck.length) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("✓")}</div><h2>Keine Karten fällig</h2><p>Lerne neue Wörter oder mach ein Quiz.</p><div class="row center"><a class="btn" href="#themen">Themen</a><a class="btn primary" href="#quiz">Quiz</a></div></div></div>`; return; }
   const r = typing && !typing.result && deck.includes(typing.r) ? typing.r : deck[0];
   if (!typing || typing.r !== r) typing = { r, result: null };
   const w = BY.get(r);
@@ -450,7 +451,7 @@ export function renderErklaer() {
     return;
   }
   const [a, b] = ex.teams; const win = a.score === b.score ? "Unentschieden!" : `${esc((a.score > b.score ? a : b).name)} gewinnt!`;
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🏆</div><h2>${win}</h2>${scoreboard()}<div class="row center"><button class="btn" data-act="exSetup">Einstellungen</button><button class="btn primary" data-act="exRestart">Neues Spiel</button></div></div></div>`;
+  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("🏆")}</div><h2>${win}</h2>${scoreboard()}<div class="row center"><button class="btn" data-act="exSetup">Einstellungen</button><button class="btn primary" data-act="exRestart">Neues Spiel</button></div></div></div>`;
 }
 const scoreboard = () => `<div class="scoreboard">${ex.teams.map((t, k) => `<div class="${k === ex.cur ? "cur" : ""}"><span>${esc(t.name)}</span><b class="mono">${t.score}</b></div>`).join("")}</div>`;
 function exTick() {
@@ -465,7 +466,7 @@ const newCode = () => Array.from({ length: 6 }, () => ALPH[Math.floor(Math.rando
 const myName = () => (cloud.user?.displayName || (cloud.user?.email || "Spieler").split("@")[0]).slice(0, 40);
 export function renderDuell(code) {
   if (!cloud.enabled || !cloud.user) {
-    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">⚔️</div><h2>Wort-Duell</h2><p>Für Duelle mit Freunden brauchst du ein Konto – damit beide Spieler verbunden werden.</p><button class="btn primary" data-act="account">Anmelden</button></div></div>`;
+    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("⚔️")}</div><h2>Wort-Duell</h2><p>Für Duelle mit Freunden brauchst du ein Konto – damit beide Spieler verbunden werden.</p><button class="btn primary" data-act="account">Anmelden</button></div></div>`;
     if (code) duel.code = code.toUpperCase(); return;
   }
   code = (code || "").toUpperCase();

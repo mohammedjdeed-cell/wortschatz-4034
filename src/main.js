@@ -11,6 +11,7 @@ import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
 import { startTour, tourSeen, welcomeHTML, helpHTML } from "./tour.js";
+import { icon, glyph } from "./icons.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
 
 window.__BY = BY;
@@ -55,7 +56,7 @@ function voiceTip() {
   return "";
 }
 Voice.onVoices(() => { if (view === "einstellungen" && $("voiceSel") === null && Voice.germanVoices().length) renderStand(); });
-const SPK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+const SPK = icon("volume-2");
 const spkBtn = (text, cls = "") => (Voice.canSpeak ? `<button class="icon-btn ${cls}" data-say="${esc(text)}" aria-label="Vorlesen" title="Vorlesen">${SPK}</button>` : "");
 
 /* ---------- translation language (English or Arabic) ---------- */
@@ -114,18 +115,18 @@ function planHTML() {
   const s = St.stats(); const lesson = Learn.pathLesson();
   const reviewed = Object.values(St.S.learn).filter((L) => L.lap && new Date(L.lap).toDateString() === new Date().toDateString()).length;
   const steps = [
-    { done: false, icon: "👀", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Bild, Bedeutung, 🔊 – Sätze per Antippen", href: "#todayList", btn: "Ansehen" },
-    { done: s.due === 0, icon: "🗂️", title: s.due ? `${s.due} ${s.due === 1 ? "Karte" : "Karten"} wiederholen` : "Karteikasten erledigt", sub: s.due ? "Im richtigen Abstand (FSRS)" : `${reviewed} heute wiederholt`, href: "#karten", btn: "Starten" },
-    lesson ? { done: false, icon: "📘", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
-      : { done: false, icon: "❓", title: "Schnell-Quiz", sub: "10 gemischte Fragen zu deinen Wörtern", href: "#quiz", btn: "Quiz" },
+    { done: false, icon: "eye", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Bild, Bedeutung, Aussprache", href: "#todayList", btn: "Ansehen" },
+    { done: s.due === 0, icon: "layers", title: s.due ? `${s.due} ${s.due === 1 ? "Karte" : "Karten"} wiederholen` : "Karteikasten erledigt", sub: s.due ? "Im richtigen Abstand (FSRS)" : `${reviewed} heute wiederholt`, href: "#karten", btn: "Starten" },
+    lesson ? { done: false, icon: "book-open", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
+      : { done: false, icon: "zap", title: "Schnell-Quiz", sub: "10 gemischte Fragen", href: "#quiz", btn: "Quiz" },
   ];
   const next = steps.find((x, k) => k > 0 && !x.done) || steps[2];
   const pct = s.todayTotal ? s.todayDone / s.todayTotal : 1;
   return `<section class="panel plan" aria-label="Dein Plan für heute">
     <div class="planhead"><div class="ringwrap">${ring(pct, `${Math.round(pct * 100)}%`)}</div>
-      <div class="fill"><b>Dein Plan für heute</b>${statsHTML()}</div>
-      <a class="btn primary big plango" href="${next.href}">Weiter: ${next.btn} →</a></div>
-    <ol class="steps">${steps.map((x, k) => `<li class="${x.done ? "done" : ""}"><span class="stepn">${x.done ? "✓" : k + 1}</span><span class="stepemo" aria-hidden="true">${x.icon}</span><span class="fill"><b>${x.title}</b><span class="small muted">${x.sub}</span></span><a class="btn${x === next ? " primary" : ""}" href="${x.href}">${x.btn}</a></li>`).join("")}</ol>
+      <div class="fill"><b>Dein Plan für heute</b>${statsHTML()}</div></div>
+    <a class="btn primary big block plango" href="${next.href}">Weiter: ${next.btn}${icon("arrow-right")}</a>
+    <ol class="steps">${steps.map((x) => `<li class="${x.done ? "done" : ""}${x === next ? " next" : ""}"><a href="${x.href}" aria-label="${x.btn}: ${x.title}"><span class="stepic">${icon(x.done ? "check" : x.icon)}</span><span class="fill"><b>${x.title}</b><span class="small muted">${x.sub}</span></span>${icon("chevron-right", "chev")}</a></li>`).join("")}</ol>
   </section>`;
 }
 let openRows = new Set(); let allOpen = false; // Heute: which word rows show their sentences
@@ -153,7 +154,7 @@ function installHTML() {
   if (cloud.desktop || lsGet("wz-install") || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!installEvt && !ios) return "";
-  return `<div class="note installnote"><span>📲 <b>Als App installieren</b> – eigenes Symbol, offline nutzbar${ios ? ": Teilen → „Zum Home-Bildschirm“" : ", Erinnerungen auch auf dem Handy"}.</span><span class="row">${installEvt ? `<button class="btn primary" data-act="install">Installieren</button>` : ""}<button class="btn ghost" data-act="installNo">Später</button></span></div>`;
+  return `<div class="note installnote"><span>${icon("smartphone")} <b>Als App installieren</b> – eigenes Symbol, offline nutzbar${ios ? ": Teilen → „Zum Home-Bildschirm“" : ", Erinnerungen auch auf dem Handy"}.</span><span class="row">${installEvt ? `<button class="btn primary" data-act="install">Installieren</button>` : ""}<button class="btn ghost" data-act="installNo">Später</button></span></div>`;
 }
 function renderHeute() {
   if (!St.S.start) { main.innerHTML = startHTML(); return; }
@@ -163,7 +164,7 @@ function renderHeute() {
     <div class="section"><div class="row between"><h2 class="m0">Deine Wörter <span class="h-sub">${St.S.today.ranks.length}</span></h2>
       <div class="row"><button class="btn ghost" data-act="expAll">${allOpen ? "Sätze ausblenden" : "Alle Sätze zeigen"}</button><button class="btn" data-act="more">+ ${St.S.goal} Wörter</button></div></div>
     ${St.S.today.ranks.length ? `<ul class="wlist mt-s" id="todayList">${St.S.today.ranks.map(wordRow).join("")}</ul>`
-      : `<div class="panel empty"><div class="big">🏆</div><h2>Alle 4034 Wörter geschafft</h2><p>Du hast das ganze Wörterbuch durchgearbeitet.</p></div>`}</div>`;
+      : `<div class="panel empty"><div class="big">${glyph("🏆")}</div><h2>Alle 4034 Wörter geschafft</h2><p>Du hast das ganze Wörterbuch durchgearbeitet.</p></div>`}</div>`;
   attachPhotos(main);
 }
 
@@ -196,7 +197,7 @@ function renderKarten() {
   const deck = St.dueDeck(); const total = Object.keys(St.S.learn).length;
   if (!deck.length) {
     const next = Object.values(St.S.learn).map((x) => x.due).sort()[0];
-    main.innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Für heute fertig</h2><p>Keine Karten fällig.${next ? ` Nächste Wiederholung am ${new Date(next).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}.` : ""}</p><button class="btn primary" data-act="more2">${St.S.goal} neue Wörter</button></div></div>`;
+    main.innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("✓")}</div><h2>Für heute fertig</h2><p>Keine Karten fällig.${next ? ` Nächste Wiederholung am ${new Date(next).toLocaleDateString("de-DE", { day: "numeric", month: "long" })}.` : ""}</p><button class="btn primary" data-act="more2">${St.S.goal} neue Wörter</button></div></div>`;
     return;
   }
   const r = deck[0], w = BY.get(r), L = St.S.learn[r];
@@ -436,7 +437,7 @@ function renderStand() {
   const boxes = [0, 0, 0, 0, 0, 0, 0]; Object.values(St.S.learn).forEach((x) => boxes[Math.min(x.b, 6)]++);
   const max = Math.max(1, ...boxes); const s = St.stats();
   const theme = document.documentElement.dataset.theme || "system";
-  main.innerHTML = `<div class="page-head"><div><h1>Fortschritt</h1><p>${seen.toLocaleString("de-DE")} von ${MAXR.toLocaleString("de-DE")} Wörtern gesehen (${((seen / MAXR) * 100).toFixed(1).replace(".", ",")} %). Laut Jones &amp; Tschirner decken diese Wörter rund 85 % normaler Texte ab.</p></div><a class="btn" href="#einstellungen">⚙️ Einstellungen</a></div>
+  main.innerHTML = `<div class="page-head"><div><h1>Fortschritt</h1><p>${seen.toLocaleString("de-DE")} von ${MAXR.toLocaleString("de-DE")} Wörtern gesehen (${((seen / MAXR) * 100).toFixed(1).replace(".", ",")} %).</p></div><a class="icon-btn" href="#einstellungen" aria-label="Einstellungen" title="Einstellungen">${icon("settings")}</a></div>
   <div class="stats">
     <div class="stat"><span class="k">Bekannt</span><span class="v">${k}</span></div>
     <div class="stat"><span class="k">Am Lernen</span><span class="v">${l}</span></div>
@@ -536,7 +537,7 @@ let desk = { busy: false, done: false, err: "" };
 function renderDeskLogin(arg) {
   const [port, state] = String(arg || "").split("~");
   if (!/^\d+$/.test(port || "") || !state) { main.innerHTML = `<div class="deck"><div class="panel empty"><h2>Ungültiger Link</h2><p>Starte die Anmeldung bitte erneut in der Windows-App.</p></div></div>`; return; }
-  main.innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${desk.done ? "✓" : "🖥️"}</div><h2>${desk.done ? "Angemeldet" : "Anmeldung für die Windows-App"}</h2>
+  main.innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph(desk.done ? "✓" : "🖥️")}</div><h2>${desk.done ? "Angemeldet" : "Anmeldung für die Windows-App"}</h2>
     <p>${desk.done ? "Du bist jetzt auch in der Windows-App angemeldet. Dieses Fenster kannst du schließen." : "Google erlaubt die Anmeldung nur im Browser. Melde dich hier an – die Windows-App übernimmt die Anmeldung automatisch."}</p>
     ${desk.done ? "" : `<button class="btn block gbtn" data-act="deskGoogle" ${desk.busy ? "disabled" : ""}>${GLOGO} ${desk.busy ? "Wird angemeldet …" : "Mit Google anmelden"}</button>
     <p class="small muted">Fragt der Browser, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf: <b>Zulassen</b> – so erreicht die Anmeldung die App auf diesem PC.</p>`}
@@ -555,15 +556,17 @@ function renderAvatar() {
   const b = $("accountBtn"); const u = cloud.user;
   if (u?.photoURL) { b.style.backgroundImage = `url('${u.photoURL}')`; b.textContent = ""; }
   else if (u) { b.style.backgroundImage = ""; b.textContent = (u.displayName || u.email || "?")[0].toUpperCase(); }
-  else { b.style.backgroundImage = ""; b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`; }
+  else { b.style.backgroundImage = ""; b.innerHTML = icon("user"); }
 }
+/** Translation language inside the profile sheet (on phones the top bar has no EN/ع switch). */
+const langRow = () => `<div class="row between sheetlang"><span><b>Übersetzung</b></span><div class="seg" role="group" aria-label="Übersetzung"><button data-lang="en">Englisch</button><button data-lang="ar" lang="ar">العربية</button></div></div>`;
 function openAccount(mode = "in", err = "") {
-  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted m0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p><a class="btn" href="#einstellungen" data-act="closeSheet">⚙️ Einstellungen</a>`); return; }
+  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted m0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>${langRow()}<a class="btn" href="#einstellungen" data-act="closeSheet">${icon("settings")} Einstellungen</a>`); return; }
   const u = cloud.user;
   if (u) {
     openSheet(`<h2>Konto</h2><div class="row" style="gap:12px"><span class="avatar" style="width:44px;height:44px;${u.photoURL ? `background-image:url('${esc(u.photoURL)}')` : ""}">${u.photoURL ? "" : esc((u.displayName || u.email || "?")[0].toUpperCase())}</span><div><b>${esc(u.displayName || "Ohne Namen")}</b><div class="muted small">${esc(u.email || "")}</div></div></div>
       <p class="muted small m0">Dein Fortschritt wird automatisch auf allen Geräten gespeichert, auf denen du angemeldet bist.</p>
-      <div class="row between"><a class="btn" href="#einstellungen" data-act="closeSheet">⚙️ Einstellungen</a><button class="btn" data-act="signout">Abmelden</button></div>`); return;
+      ${langRow()}<div class="row between"><a class="btn" href="#einstellungen" data-act="closeSheet">${icon("settings")} Einstellungen</a><button class="btn" data-act="signout">Abmelden</button></div>`); return;
   }
   const up = mode === "up";
   openSheet(`<h2>${up ? "Konto erstellen" : "Anmelden"}</h2>
@@ -575,7 +578,7 @@ function openAccount(mode = "in", err = "") {
       ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ""}
       <button class="btn primary block" type="submit">${up ? "Konto erstellen" : "Anmelden"}</button></form>
     <div class="row between">${up ? `<button class="btn ghost" data-act="mode-in">Ich habe schon ein Konto</button>` : `<button class="btn ghost" data-act="mode-up">Neues Konto erstellen</button><button class="btn ghost" data-act="forgot">Passwort vergessen?</button>`}</div>
-    <a class="btn ghost" href="#einstellungen">⚙️ Einstellungen (auch ohne Konto)</a>`);
+    ${langRow()}<a class="btn ghost" href="#einstellungen">${icon("settings")} Einstellungen (auch ohne Konto)</a>`);
   $("authForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
     try { if (up) await cloud.signUpEmail(f.get("name"), f.get("email"), f.get("pw")); else await cloud.signInEmail(f.get("email"), f.get("pw")); closeSheet(); }
@@ -592,8 +595,8 @@ const authMsg = (e) => ({
 /* ---------- sheet, toast, tooltip ---------- */
 let sheetWord = 0;
 function openSheet(html, r = 0) {
-  sheetWord = r; $("sheetBody").innerHTML = `<button class="icon-btn sheet-close" data-act="closeSheet" aria-label="Schließen">✕</button>` + html;
-  const d = $("sheet"); if (!d.open) d.showModal(); attachPhotos(d);
+  sheetWord = r; $("sheetBody").innerHTML = `<button class="icon-btn sheet-close" data-act="closeSheet" aria-label="Schließen">${icon("x")}</button>` + html;
+  const d = $("sheet"); if (!d.open) d.showModal(); attachPhotos(d); syncLang();
 }
 function closeSheet() { $("sheet").close(); sheetWord = 0; }
 $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet") || e.target.closest('a[href^="#"]')) closeSheet(); });

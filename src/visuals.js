@@ -75,7 +75,8 @@ function numberVis(n) {
 }
 
 /* ---------- emoji / tile ---------- */
-const POS_GLYPH = { verb: "🏃", adj: "🎨", adv: "⏱️", pron: "👤", conj: "🔗", part: "✨", art: "📎", interj: "❗" };
+// Words without a picture get a quiet part-of-speech label instead of a generic emoji.
+const POS_GLYPH = { verb: "Verb", adj: "Adj", adv: "Adv", pron: "Pron", conj: "Konj", part: "Part", art: "Art", interj: "Int" };
 export function emojiFor(w) { return (!w.custom && EMOJI[keyOf(w)]) || w.emoji || SENT[w.r]?.emoji || ""; }
 export function hasPicture(w) { return !!(emojiFor(w) || DIAG[keyOf(w)] || numberValue(w)); }
 

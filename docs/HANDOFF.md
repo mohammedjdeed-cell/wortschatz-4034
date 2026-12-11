@@ -30,7 +30,8 @@
 
 | File | Role |
 |---|---|
-| `index.html` | App shell. Top bar: brand, tabs (Heute · Themen · Üben · Wörter · Fortschritt), `?` help, EN/ع switch, avatar. On phones (≤720px) the tabs become a bottom tab bar |
+| `index.html` | App shell: brand, tabs (Heute · Themen · Üben · Wörter · Fortschritt), EN/ع switch, `?` help, avatar. Phones (≤720px): bottom tab bar with an active pill, slim top row with only help + profile (EN/ع lives in the profile sheet and Einstellungen). Desktop (≥1024px): left sidebar. Between: top bar |
+| `src/icons.js` | The only icon set: Lucide outline icons (ISC), inlined. `icon(name)`; `glyph(emojiOrName)` maps the emoji still stored in data (themes, Sätze categories, finish screens) to outline icons. Don't add emoji to UI chrome; word tiles (`emoji.json`) stay as content pictures |
 | `src/main.js` | Router (hash `#view/arg`, `VIEWS` map, `TAB_OF`), Heute, Karten (flashcards), Wörter (dictionary + "Meine Wörter"), Fortschritt (stats, settings, leaderboard), account/auth sheet, global click/keydown/input handlers, boot + Firebase sync |
 | `src/learn.js` | Themen pages, unit/lesson rows, **lesson session `#lektion/<unit>`** (intro → two-round mini-quiz → Nächste Lektion), practice hub (Üben), quiz engine (types de/tr/listen/cloze/art/type; solo, lesson, duel), Schreiben (typed recall), der/die/das trainer, Erklär's! (pass-and-play taboo), Wort-Duell (Firestore realtime), AI theme builder. Gets UI helpers from main via `initLearn(H)`. `leave()` clears timers and listeners on route change |
 | `src/state.js` | Learning state `S` + **FSRS** scheduling (`ts-fsrs`; `answer(r, 1–4|bool)`, `preview`, `memory`, `quizMark`) + custom words + pack-word registration + own themes. `save()` → localStorage + `cloud.saveProgress` |
@@ -43,7 +44,7 @@
 | `api/remind.js` | Hourly reminder sender (firebase-admin + FCM), called by `.github/workflows/remind.yml` with `CRON_SECRET` |
 | `api/sentences.js` | Vercel function. Verifies the Firebase ID token (jose + Google JWKS), rate limit 40 req / 10 min per user, structured JSON outputs. **Modes:** `sentences` (default, ≤12 dictionary words), `words` (own-word lookup and correction, ≤25), `topic` (word suggestions), `theme` (whole course: name/emoji/desc/units), `translate` (Arabic glosses), `categorize` (theme ids), `check` (correct a learner sentence) |
 | `firestore.rules` | `users/{uid}` owner only. `profiles/{uid}` read by signed-in users, write/delete by owner. `sentences/{rank}` public read, create-once by signed-in users. `duels/{code}` get by code, host/guest field-scoped updates |
-| `src/style.css` | "Ink on paper" editorial design. Colour only for der (blue) / die (red) / das (ochre). Dark mode via tokens. No gradients or glow (the owner disliked the earlier neon look) |
+| `src/style.css` | "Ink on paper" editorial design; the last block ("Focused-app layer") holds the native-app shell, grouped lists and icon tiles. Colour only for der (blue) / die (red) / das (ochre). Dark mode via tokens. No gradients or glow (the owner disliked the earlier neon look) |
 
 **Data files (`src/data/`):** `words.json` (4034 entries, ranks renumbered by position: the source had 41 duplicate ranks), `ar.json` (Arabic gloss for every rank), `cat.json` (theme id per rank), `emoji.json`, `packs.json` (FSP Arzt: 144 words / 12 lessons; FSP Zahnarzt: 120 / 10; words are `{r}` when in the dictionary, otherwise full objects).
 

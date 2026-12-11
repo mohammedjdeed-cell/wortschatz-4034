@@ -1,5 +1,6 @@
 // Shared UI building blocks: the finish screen every exercise ends with, and the "Als Nächstes" suggestion.
 import * as St from "./state.js";
+import { icon, glyph } from "./icons.js";
 import { esc } from "./visuals.js";
 import ATLAS from "./data/atlas.json";
 
@@ -24,11 +25,11 @@ export function resultHTML({ emoji, title, ok = null, total = 0, text = "", extr
   const pct = total ? Math.round((ok / total) * 100) : null;
   const nx = next === false ? null : next || suggestNext(from || location.hash);
   return `<div class="deck"><section class="panel result" aria-live="polite">
-    <div class="resemo" aria-hidden="true">${emoji}</div><h2>${esc(title)}</h2>
+    <div class="resemo" aria-hidden="true">${glyph(emoji)}</div><h2>${esc(title)}</h2>
     ${pct !== null ? `<div class="score"><div class="meter big"><i style="width:${pct}%"></i></div><span class="mono"><b>${ok}</b> von ${total} richtig · ${pct} %</span></div>` : ""}
     ${text ? `<p class="muted">${text}</p>` : ""}${extra}
     <div class="row center resact">${actions}</div></section>
-    ${nx ? `<a class="panel nextcard" href="${nx.href}"><span class="lbl">Als Nächstes</span><span class="row gap-m"><span class="memo" aria-hidden="true">${nx.emo}</span><span class="fill"><b>${esc(nx.title)}</b><span class="small muted">${esc(nx.sub)}</span></span><span aria-hidden="true">→</span></span></a>` : ""}</div>`;
+    ${nx ? `<a class="panel nextcard" href="${nx.href}"><span class="lbl">Als Nächstes</span><span class="row gap-m"><span class="memo" aria-hidden="true">${glyph(nx.emo)}</span><span class="fill"><b>${esc(nx.title)}</b><span class="small muted">${esc(nx.sub)}</span></span>${icon("chevron-right", "chev")}</span></a>` : ""}</div>`;
 }
 /** Emoji for a score. */
 export const scoreEmoji = (ok, total) => (total && ok / total >= 0.8 ? "🏆" : total && ok / total >= 0.5 ? "👍" : "💪");
