@@ -6,13 +6,11 @@ import { getSentences, aiCall } from "./ai.js";
 import { esc, wordHTML, keyOf, isNoun, gender, sayText } from "./visuals.js";
 import { learnedPool, wordSpan, sentOf } from "./learn.js";
 import PATTERNS from "./data/patterns.json";
+import { $, mainEl, shuffle, vib } from "./util.js";
 
 let H; // UI helpers from main.js
 export function initSaetze(h) { H = h; }
-const $ = (id) => document.getElementById(id);
-const main = () => $("main");
-const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const vib = (p) => { try { navigator.vibrate?.(p); } catch {} };
+const main = mainEl;
 
 export const CATS = [
   { id: "praep", name: "Verb + Präposition + Kasus", emoji: "🔗" },
@@ -98,7 +96,7 @@ function wordSession(mode) {
   }
   const title = mode === "bau" ? "Satzbau" : "Artikel & Kasus";
   if (!sx.items.length) {
-    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🧱</div><h2>Noch keine Sätze</h2><p>Dafür brauchst du gelernte Wörter mit Beispielsatz${mode === "luecke" ? " (mit Artikel)" : ""}. Lerne ein paar Wörter auf „Heute“ – oder übe die Satzmuster.</p><div class="row" style="justify-content:center"><a class="btn" href="#saetze">Zurück</a><a class="btn primary" href="#saetze/muster~praep">Satzmuster</a></div></div></div>`;
+    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🧱</div><h2>Noch keine Sätze</h2><p>Dafür brauchst du gelernte Wörter mit Beispielsatz${mode === "luecke" ? " (mit Artikel)" : ""}. Lerne ein paar Wörter auf „Heute“ – oder übe die Satzmuster.</p><div class="row center"><a class="btn" href="#saetze">Zurück</a><a class="btn primary" href="#saetze/muster~praep">Satzmuster</a></div></div></div>`;
     sx = null; return;
   }
   drawItem(title, "#saetze");
@@ -123,7 +121,7 @@ function drawItem(title, back) {
     body = `<div class="panel pad stack">${wordInfo}${it.s ? trOf(it.s) : trPat(it.p)}
         <div class="sline${it.checked ? (ok ? " good" : " bad") : ""}" aria-label="Dein Satz">${it.placed.map((x) => tile(x, "a")).join("") || `<span class="muted small">Tippe die Wörter in der richtigen Reihenfolge an.</span>`}</div>
         <div class="spool">${it.pool.map((x) => tile(x, "p")).join("")}</div>
-        ${it.checked ? `<div class="tres ${ok ? "good" : "bad"} panel pad"><b>${ok ? "Richtig!" : "Nicht ganz – so ist es richtig:"}</b><div class="row" style="gap:6px"><span class="de">${esc(it.de)}</span>${H.spkBtn(it.de, "sm")}</div></div>` : ""}</div>
+        ${it.checked ? `<div class="tres ${ok ? "good" : "bad"} panel pad"><b>${ok ? "Richtig!" : "Nicht ganz – so ist es richtig:"}</b><div class="row gap-xs"><span class="de">${esc(it.de)}</span>${H.spkBtn(it.de, "sm")}</div></div>` : ""}</div>
       <div class="answer">${it.checked ? `<span></span><button class="btn primary" data-sx="next">Weiter →</button>` : `<button class="btn" data-sx="reset" ${it.placed.length ? "" : "disabled"}>Zurücksetzen</button><button class="btn primary" data-sx="check" ${it.pool.length ? "disabled" : ""}>Prüfen</button>`}</div>`;
   } else {
     const isP = it.kind === "pgap"; const de = isP ? it.p.de : it.de;
@@ -143,7 +141,7 @@ function drawEnd(title) {
   const isPat = sx.mode.startsWith("muster");
   main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok === sx.res.length ? "🏆" : "💪"}</div><h2>${esc(title)}: ${ok} von ${sx.res.length} richtig</h2>
     <p>${isPat ? "Sprich die Sätze laut nach – so werden sie zu fertigen Bausteinen für die Prüfung." : "Wörter, die du zweimal richtig im Satz benutzt, gelten als „sicher im Satz“."}</p>
-    <div class="row" style="justify-content:center"><a class="btn" href="#saetze">Übersicht</a><button class="btn primary" data-sx="again">Nochmal</button></div></div></div>`;
+    <div class="row center"><a class="btn" href="#saetze">Übersicht</a><button class="btn primary" data-sx="again">Nochmal</button></div></div></div>`;
 }
 function checkBau(it) {
   const mine = it.placed.map((x) => x.t).join(" ");
@@ -167,12 +165,12 @@ function renderEigen(r) {
   const w = BY.get(own.r); const res = own.res;
   const lvl = usedLevel(own.r);
   main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Eigener Satz</b>${lvl ? ` · ${canUse(own.r) ? "sicher im Satz ✓" : "1× richtig"}` : ""}</span><a class="btn ghost" href="#saetze">Beenden</a></div>
-    <div class="panel qcard"><span class="lbl">Bilde einen Satz mit</span><div class="row" style="justify-content:center;gap:8px"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w)}
-      <p class="small muted" style="margin:0">Tipp: ein Satz aus deinem Alltag oder aus der Klinik. Mutig sein – Fehler sind hier erwünscht.</p></div>
+    <div class="panel qcard"><span class="lbl">Bilde einen Satz mit</span><div class="row center gap-s"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w)}
+      <p class="small muted m0">Tipp: ein Satz aus deinem Alltag oder aus der Klinik. Mutig sein – Fehler sind hier erwünscht.</p></div>
     <form id="ownForm" class="typeform"><textarea id="ownText" rows="3" maxlength="300" lang="de" spellcheck="false" placeholder="z. B. ${esc(isNoun(w.p) ? `Ich habe ${w.p.split(",")[0] === "der" ? "den" : w.p.split(",")[0]} ${keyOf(w)} …` : `Gestern habe ich … ${keyOf(w)} …`)}" ${own.busy ? "disabled" : ""}>${esc(own.text)}</textarea>
       <div class="umlauts">${["ä", "ö", "ü", "ß"].map((c) => `<button type="button" class="btn" data-sins="${c}">${c}</button>`).join("")}<button class="btn primary" type="submit" ${own.busy ? "disabled" : ""}>${own.busy ? "KI prüft …" : "Prüfen lassen"}</button></div></form>
     <div id="ownRes">${own.err ? `<div class="note">${esc(own.err)}</div>` : res ? ownResult(res) : ""}</div>
-    <div class="row" style="justify-content:space-between"><button class="btn ghost" data-sx="ownSkip">Anderes Wort</button>${res ? `<button class="btn" data-sx="ownRetry">Neuer Satz mit diesem Wort</button>` : ""}</div></div>`;
+    <div class="row between"><button class="btn ghost" data-sx="ownSkip">Anderes Wort</button>${res ? `<button class="btn" data-sx="ownRetry">Neuer Satz mit diesem Wort</button>` : ""}</div></div>`;
   if (!own.busy && !res) $("ownText")?.focus();
 }
 function ownResult(res) {
@@ -180,9 +178,9 @@ function ownResult(res) {
   const why = (e) => (H.isAr() && e.why_ar ? `<span class="tr ar" dir="rtl" lang="ar">${esc(e.why_ar)}</span>` : `<span class="en">${esc(e.why)}</span>`);
   const tip = H.isAr() && res.tip_ar ? `<span class="tr ar" dir="rtl" lang="ar">${esc(res.tip_ar)}</span>` : esc(res.tip || "");
   return `<div class="panel pad tres ${good ? "good" : "bad"}"><b>${good ? "Richtig – so kann man das sagen! ✓" : !res.uses ? "Das Wort fehlt oder passt hier nicht" : "Fast – hier ist die korrigierte Fassung:"}</b>
-    ${!good || res.corrected !== own.text.trim() ? `<div class="row" style="gap:6px"><span class="de">${esc(res.corrected)}</span>${H.spkBtn(res.corrected, "sm")}</div>` : ""}
+    ${!good || res.corrected !== own.text.trim() ? `<div class="row gap-xs"><span class="de">${esc(res.corrected)}</span>${H.spkBtn(res.corrected, "sm")}</div>` : ""}
     ${(res.errors || []).length ? `<ul class="errlist">${res.errors.map((e) => `<li><s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b> ${why(e)}</li>`).join("")}</ul>` : ""}
-    ${res.tip ? `<p class="small" style="margin:0"><span class="lbl">Tipp</span> ${tip}</p>` : ""}</div>`;
+    ${res.tip ? `<p class="small m0"><span class="lbl">Tipp</span> ${tip}</p>` : ""}</div>`;
 }
 async function ownCheck() {
   const text = ($("ownText")?.value || "").trim(); own.text = text;
@@ -234,5 +232,4 @@ export function onKey(e, view) {
   if (/^[1-4]$/.test(e.key)) { const b = document.querySelector(`[data-sopt="${Number(e.key) - 1}"]:not([disabled])`); if (b) { b.click(); return true; } }
   return false;
 }
-export const leaveSaetze = () => {}; // nothing timed here
 export { PAT };

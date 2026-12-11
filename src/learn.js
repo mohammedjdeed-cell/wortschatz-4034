@@ -5,15 +5,14 @@ import { THEMES, THEME, BANDS, unitsOf, themeRanks, themeOf, bandOf, getTheme, P
 import { cloud } from "./cloud.js";
 import { SENT, getSentences, aiCall } from "./ai.js";
 import { TERMS as ATLAS_TERMS, REGIONS as ATLAS_REGIONS } from "./atlas.js";
+import { $, mainEl, shuffle, vib } from "./util.js";
+import { norm as fold2 } from "./search.js";
 import { esc, wordHTML, tile, keyOf, isNoun, gender, posLabel, attachPhotos, sayText } from "./visuals.js";
 
 let H; // UI helpers from main.js: gloss, trW, isAr, spkBtn, speak, toast, openAccount, sentHTML, openWord
 export function initLearn(h) { H = h; }
-const $ = (id) => document.getElementById(id);
-const main = () => $("main");
-const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const main = mainEl;
 const levelOf = () => (BANDS.find((b) => (St.S.start || 1) >= b.from && (St.S.start || 1) <= b.to) || BANDS[0]).id;
-const vib = (p) => { try { navigator.vibrate?.(p); } catch {} };
 
 let timers = [], unsub = null;
 /** Called by the router whenever the view changes: stop timers and live listeners. */
@@ -54,14 +53,14 @@ export function renderThemen() {
   main().innerHTML = `<div class="page-head"><div><h1>Themen</h1><p>Lerne in Lektionen à 10 Wörtern, nach Situation geordnet und von leicht nach schwer. Wörter, die zusammen vorkommen, bleiben besser hängen.</p></div></div>
   <div class="panel pad pathbox"><div><b>Woher kommen deine neuen Wörter?</b><p class="muted small" style="margin:2px 0 0">Aktuell: ${esc(pathLabel())}. Wähle ein Thema als Lernweg – oder lerne einfach nach Häufigkeit.</p></div>
     <button class="btn${St.S.path?.mode === "theme" ? "" : " primary"}" data-path="freq">Nach Häufigkeit</button></div>
-  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small" style="font-weight:400">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">🫀</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
+  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small h-sub">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">🫀</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
   <div class="section"><h2>Eigene Themen mit KI</h2>
-    <div class="panel pad stack"><p class="muted small" style="margin:0">Beschreibe, was du lernen willst – die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
+    <div class="panel pad stack"><p class="muted small m0">Beschreibe, was du lernen willst – die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
       <textarea id="aiThemeReq" rows="2" maxlength="160" placeholder="z. B. Fach Zahnarzt Düsseldorf – Prothetik · Kardiologie-Station · Arztbrief Innere Medizin">${esc(aiTheme.request)}</textarea>
       <div class="row end"><div class="seg" role="group" aria-label="Lektionen">${[2, 3, 4, 5].map((n) => `<button data-ain="${n}" aria-pressed="${aiTheme.units === n}">${n} Lektionen</button>`).join("")}</div><button class="btn primary" data-act="aiThemeGo">Thema erstellen</button></div>
       <div id="aiThemeOut">${aiThemeHTML()}</div></div>
     ${userThemes().length ? `<div class="themes" style="margin-top:10px">${userThemes().map(themeCard).join("")}</div>` : ""}</div>
-  <div class="section"><h2>Empfohlen für dich <span class="muted small" style="font-weight:400">Niveau ${lvl}</span></h2><div class="themes">${rec.map((id) => themeCard(THEME[id])).join("")}</div></div>
+  <div class="section"><h2>Empfohlen für dich <span class="muted small h-sub">Niveau ${lvl}</span></h2><div class="themes">${rec.map((id) => themeCard(THEME[id])).join("")}</div></div>
   <div class="section"><h2>Alle Themen</h2><div class="themes">${THEMES.filter((t) => !rec.includes(t.id)).map(themeCard).join("")}</div></div>`;
 }
 export function renderThema(id) {
@@ -95,13 +94,19 @@ function renderCourse(t) {
 export function renderUeben() {
   const due = St.S.start ? St.dueDeck().length : 0; const n = learnedPool().length;
   const card = (href, emo, title, desc, extra = "") => `<a class="mode" href="${href}"><span class="memo">${emo}</span><span class="mbody"><b>${title}</b><span class="muted small">${desc}</span></span>${extra}</a>`;
-  main().innerHTML = `<div class="page-head"><div><h1>Üben</h1><p>Abwechslung hilft beim Behalten: erst wiedererkennen, dann selbst schreiben, dann im Spiel benutzen.</p></div></div>
-  <div class="section" style="margin-top:0"><h2>Allein</h2><div class="modes">
+  main().innerHTML = `<div class="page-head"><div><h1>Üben</h1><p>Abwechslung hilft beim Behalten: erst wiedererkennen, dann selbst schreiben, dann im Satz und im Spiel benutzen.</p></div></div>
+  <div class="section mt-0"><h2>Wiederholen <span class="h-sub">im richtigen Abstand</span></h2><div class="modes">
     ${card("#karten", "🗂️", "Karteikarten", "Wiederholen im richtigen Abstand (FSRS, 90 % Behalten)", due ? `<span class="badge dict">${due} fällig</span>` : "")}
     ${card("#schreiben", "⌨️", "Schreiben", "Bedeutung sehen, deutsches Wort mit Artikel tippen", due ? `<span class="badge">${due} fällig</span>` : "")}
-    ${card("#quiz", "❓", "Schnell-Quiz", "10 Fragen, 4 Antworten – mit ähnlichen Wörtern als Falle", `<span class="badge">${n} Wörter</span>`)}
+  </div></div>
+  <div class="section"><h2>Trainieren</h2><div class="modes">
+    ${card("#quiz", "❓", "Schnell-Quiz", "10 Fragen: Bedeutung, Hören, Lücke, Artikel – ähnliche Wörter als Falle", `<span class="badge">${n} Wörter</span>`)}
     ${card("#artikel", "🎯", "der · die · das", "Artikel-Training im Sekundentakt")}
-    ${card("#saetze", "🧱", "Sätze", "Vom Wort zum Satz: Satzbau, Kasus-Lücken, eigene Sätze mit KI-Korrektur, Satzmuster für die FSP")}
+    ${card("#saetze", "🧱", "Sätze", "Satzbau, Kasus-Lücken, eigene Sätze mit KI-Korrektur, Satzmuster")}
+  </div></div>
+  <div class="section"><h2>Prüfung <span class="h-sub">Fachsprachprüfung</span></h2><div class="modes">
+    ${card("#atlas", "🫀", "FSP Begriffe-Atlas", "Patientenwort → Fachbegriff → Arztbrief, Anatomie mit Beschriftung", `<span class="badge">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length}</span>`)}
+    ${card("#thema/fsp-arzt", "🩺", "FSP Arzt · Düsseldorf", "Wortschatz nach Prüfungsteilen in Lektionen")}
   </div></div>
   <div class="section"><h2>Zu zweit</h2><div class="modes">
     ${card("#erklaer", "🗣️", "Erklär’s!", "Ein Handy, zwei Teams: Wort auf Deutsch erklären, ohne es zu sagen")}
@@ -266,7 +271,7 @@ function renderQuizEnd() {
   const missed = [...new Set(quiz.qs.filter((q, i) => !quiz.res[i]).map((q) => q.r))];
   main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok >= 8 ? "🏆" : ok >= 5 ? "👍" : "💪"}</div><h2>${ok} von ${quiz.qs.length} richtig</h2>
     ${missedHTML(missed)}
-    <div class="row" style="justify-content:center">${missed.length ? `<button class="btn" data-missed="${missed.join(",")}">Falsche in den Karteikasten</button>` : ""}<button class="btn primary" data-act="quizAgain">Neues Quiz</button></div></div></div>`;
+    <div class="row center">${missed.length ? `<button class="btn" data-missed="${missed.join(",")}">Falsche in den Karteikasten</button>` : ""}<button class="btn primary" data-act="quizAgain">Neues Quiz</button></div></div></div>`;
 }
 
 /* ================= LESSON SESSION (Themen → Lernen) ================= */
@@ -308,7 +313,7 @@ export function renderLektion(uid) {
     const r = les.intro[les.k]; const w = BY.get(r); const last = les.k === les.intro.length - 1;
     main().innerHTML = `<div class="deck">${bar(`<span class="small muted mono">${les.k + 1}/${les.intro.length}</span>`)}
       <div class="dots">${les.intro.map((_, i) => `<i class="${i < les.k ? "ok" : i === les.k ? "cur" : ""}"></i>`).join("")}</div>
-      <div class="panel pad intro">${tile(w, "xl", { photo: true })}<div class="row" style="justify-content:center;gap:8px"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w, "gloss-big")}
+      <div class="panel pad intro">${tile(w, "xl", { photo: true })}<div class="row center gap-s"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w, "gloss-big")}
         <div id="introSent" class="introsent">${H.sentHTML(r)}</div></div>
       <div class="answer"><button class="btn" data-act="lesPrev" ${les.k ? "" : "disabled"}>← Zurück</button><button class="btn primary" data-act="lesNext">${last ? "Zum Quiz →" : "Weiter →"}</button></div>
       ${les.k === 0 ? `<button class="btn ghost" data-act="lesSkip">Gleich zum Quiz</button>` : ""}</div>`;
@@ -326,7 +331,7 @@ export function renderLektion(uid) {
   const missed = [...new Set(lq.qs.filter((q, i) => !lq.res[i]).map((q) => q.r))];
   main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Lektion ${u.n} fertig</h2><p>${ok} von ${lq.res.length} Antworten richtig. Die Wörter liegen jetzt im Karteikasten.</p>
     ${missedHTML(missed)}
-    <div class="row" style="justify-content:center;flex-wrap:wrap"><a class="btn" href="#thema/${u.theme}">Zum Thema</a><button class="btn" data-quiz-unit="${uid}">Nochmal üben</button>${nx ? `<button class="btn primary" data-unit="${nx.id}">Nächste Lektion →</button>` : `<a class="btn primary" href="#karten">Karteikarten</a>`}</div>
+    <div class="row center"><a class="btn" href="#thema/${u.theme}">Zum Thema</a><button class="btn" data-quiz-unit="${uid}">Nochmal üben</button>${nx ? `<button class="btn primary" data-unit="${nx.id}">Nächste Lektion →</button>` : `<a class="btn primary" href="#karten">Karteikarten</a>`}</div>
     ${nx ? `<p class="small muted">Als Nächstes: Lektion ${nx.n}${nx.title ? ` · ${esc(nx.title)}` : ""}</p>` : `<p class="small muted">Das war die letzte Lektion dieses Themas.</p>`}</div></div>`;
 }
 
@@ -352,11 +357,11 @@ export function checkTyped(w, input) {
 }
 export function renderSchreiben() {
   const deck = St.S.start ? St.dueDeck() : [];
-  if (!deck.length) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Keine Karten fällig</h2><p>Lerne neue Wörter oder mach ein Quiz.</p><div class="row" style="justify-content:center"><a class="btn" href="#themen">Themen</a><a class="btn primary" href="#quiz">Quiz</a></div></div></div>`; return; }
+  if (!deck.length) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✓</div><h2>Keine Karten fällig</h2><p>Lerne neue Wörter oder mach ein Quiz.</p><div class="row center"><a class="btn" href="#themen">Themen</a><a class="btn primary" href="#quiz">Quiz</a></div></div></div>`; return; }
   const r = typing && !typing.result && deck.includes(typing.r) ? typing.r : deck[0];
   if (!typing || typing.r !== r) typing = { r, result: null };
   const w = BY.get(r);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b class="mono" style="color:var(--fg)">${deck.length}</b> fällig</span><a class="btn ghost" href="#ueben">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b class="mono strong">${deck.length}</b> fällig</span><a class="btn ghost" href="#ueben">Beenden</a></div>
     <div class="panel qcard">${tile(w, "", { photo: true })}<span class="lbl">${esc(posLabel(w))}${isNoun(w.p) ? " · mit Artikel" : ""}</span>${H.gloss(w, "gloss-big")}</div>
     <form id="typeForm" class="typeform" autocomplete="off"><input id="typeIn" class="input big" lang="de" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isNoun(w.p) ? "z. B. der Tisch" : "Deutsches Wort"}" ${typing.result ? "disabled" : ""} value="${esc(typing.input || "")}">
       <div class="umlauts">${["ä", "ö", "ü", "ß"].map((c) => `<button type="button" class="btn" data-ins="${c}">${c}</button>`).join("")}<button class="btn primary" type="submit">${typing.result ? "Weiter" : "Prüfen"}</button></div></form>
@@ -386,7 +391,7 @@ export function renderArtikel() {
     art = { deck: shuffle([...new Set(pool)]).slice(0, 20), i: 0, ok: 0, streak: 0, best: 0, locked: false };
   }
   const w = BY.get(art.deck[art.i]);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>der · die · das</b> · ${art.i + 1}/${art.deck.length}</span><span class="small muted">Serie <b class="mono" style="color:var(--fg)">${art.streak}</b></span><a class="btn ghost" href="#ueben">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>der · die · das</b> · ${art.i + 1}/${art.deck.length}</span><span class="small muted">Serie <b class="mono strong">${art.streak}</b></span><a class="btn ghost" href="#ueben">Beenden</a></div>
     <div class="panel qcard">${tile(w, "", { photo: true })}<div class="word qword">${esc(keyOf(w))}</div>${H.gloss(w)}</div>
     <div class="arts">${["der", "die", "das"].map((a, k) => `<button class="artbtn a-${a}" data-art="${a}"><span class="kbd">${k + 1}</span>${a}</button>`).join("")}</div></div>`;
   attachPhotos(main());
@@ -402,7 +407,7 @@ function answerArt(a) {
 }
 function renderArtikelEnd() {
   St.logPractice(art.deck.length);
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🎯</div><h2>${art.ok} von ${art.deck.length} richtig</h2><p>Längste Serie: ${art.best}</p><div class="row" style="justify-content:center"><a class="btn" href="#ueben">Zurück</a><button class="btn primary" data-act="artAgain">Nochmal</button></div></div></div>`;
+  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🎯</div><h2>${art.ok} von ${art.deck.length} richtig</h2><p>Längste Serie: ${art.best}</p><div class="row center"><a class="btn" href="#ueben">Zurück</a><button class="btn primary" data-act="artAgain">Nochmal</button></div></div></div>`;
 }
 
 /* ================= ERKLÄR'S! (pass-and-play, two teams) ================= */
@@ -433,19 +438,19 @@ export function renderErklaer() {
   if (ex.phase === "play") {
     const w = BY.get(ex.deck[ex.i % ex.deck.length]); const s = SENT[w.r] || {};
     const taboo = [s.syn, s.ant].filter(Boolean);
-    main().innerHTML = `<div class="deck"><div class="deckbar"><b>${esc(T.name)}</b><span class="timer mono" id="exTimer">${ex.left}</span><span class="small muted">Punkte diese Runde: <b class="mono" style="color:var(--fg)">${ex.log.filter((x) => x.ok).length}</b></span></div>
+    main().innerHTML = `<div class="deck"><div class="deckbar"><b>${esc(T.name)}</b><span class="timer mono" id="exTimer">${ex.left}</span><span class="small muted">Punkte diese Runde: <b class="mono strong">${ex.log.filter((x) => x.ok).length}</b></span></div>
       <div class="panel qcard excard">${tile(w)}<div class="word qword">${wordHTML(w)}</div>${H.gloss(w)}${taboo.length ? `<div class="small muted">Auch nicht sagen: <b>${taboo.map(esc).join(", ")}</b></div>` : ""}</div>
       <div class="answer"><button class="btn big" data-act="exSkip">Überspringen</button><button class="btn primary big" data-act="exOk">Erraten ✓</button></div></div>`;
     return;
   }
   if (ex.phase === "turnEnd") {
     const pts = ex.log.filter((x) => x.ok).length;
-    main().innerHTML = `<div class="deck"><div class="panel pad"><h2>Zeit um! ${esc(T.name)}: +${pts}</h2><ul class="exlog">${ex.log.map((x) => `<li class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "–"} <span class="word" style="font-size:1rem">${wordHTML(BY.get(x.r))}</span>${H.gloss(BY.get(x.r))}</li>`).join("") || "<li class='muted'>Keine Wörter</li>"}</ul>${scoreboard()}
+    main().innerHTML = `<div class="deck"><div class="panel pad"><h2>Zeit um! ${esc(T.name)}: +${pts}</h2><ul class="exlog">${ex.log.map((x) => `<li class="${x.ok ? "ok" : "no"}">${x.ok ? "✓" : "–"} <span class="word fs-1">${wordHTML(BY.get(x.r))}</span>${H.gloss(BY.get(x.r))}</li>`).join("") || "<li class='muted'>Keine Wörter</li>"}</ul>${scoreboard()}
       <button class="btn primary block big" data-act="exNext">${ex.cur === 1 && ex.round >= ex.rounds ? "Ergebnis zeigen" : "Nächstes Team"}</button></div></div>`;
     return;
   }
   const [a, b] = ex.teams; const win = a.score === b.score ? "Unentschieden!" : `${esc((a.score > b.score ? a : b).name)} gewinnt!`;
-  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🏆</div><h2>${win}</h2>${scoreboard()}<div class="row" style="justify-content:center"><button class="btn" data-act="exSetup">Einstellungen</button><button class="btn primary" data-act="exRestart">Neues Spiel</button></div></div></div>`;
+  main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🏆</div><h2>${win}</h2>${scoreboard()}<div class="row center"><button class="btn" data-act="exSetup">Einstellungen</button><button class="btn primary" data-act="exRestart">Neues Spiel</button></div></div></div>`;
 }
 const scoreboard = () => `<div class="scoreboard">${ex.teams.map((t, k) => `<div class="${k === ex.cur ? "cur" : ""}"><span>${esc(t.name)}</span><b class="mono">${t.score}</b></div>`).join("")}</div>`;
 function exTick() {
@@ -468,7 +473,7 @@ export function renderDuell(code) {
     main().innerHTML = `<div class="deck"><div class="page-head"><div><h1>Wort-Duell</h1><p>Beide bekommen dieselben 10 Fragen. Ihr könnt gleichzeitig oder nacheinander spielen – wer mehr richtig hat, gewinnt.</p></div></div>
       <div class="panel pad stack"><h2>Neues Duell</h2><div class="field">Wörter<select id="duelSrc" class="input"><option value="level">Mein Niveau (${levelOf()})</option><option value="learned">Meine gelernten Wörter</option>${[...PACKS, ...THEMES].map((t) => `<option value="${t.id}" ${duel.setupSrc === t.id ? "selected" : ""}>${t.emoji} ${esc(t.name)}</option>`).join("")}</select></div>
         <button class="btn primary block" data-act="duelCreate">Duell erstellen</button></div>
-      <div class="panel pad stack" style="margin-top:12px"><h2>Einem Duell beitreten</h2><form id="joinForm" class="row"><input id="joinCode" class="input mono" style="flex:1;text-transform:uppercase" maxlength="6" placeholder="CODE" autocomplete="off"><button class="btn primary" type="submit">Beitreten</button></form></div></div>`;
+      <div class="panel pad stack mt-m"><h2>Einem Duell beitreten</h2><form id="joinForm" class="row"><input id="joinCode" class="input mono" style="flex:1;text-transform:uppercase" maxlength="6" placeholder="CODE" autocomplete="off"><button class="btn primary" type="submit">Beitreten</button></form></div></div>`;
     return;
   }
   if (duel.code !== code || !unsub) {
@@ -496,7 +501,7 @@ function drawDuel() {
   if (mine.length >= d.qs.length) {
     const done = theirs.length >= d.qs.length; const a = mine.filter(Boolean).length, b = theirs.filter(Boolean).length;
     main().innerHTML = `<div class="deck">${bar}${share}<div class="panel pad"><h2>${done ? (a === b ? "Unentschieden!" : a > b ? "Du hast gewonnen! 🏆" : `${esc(oppName)} hat gewonnen`) : "Fertig – warte auf deinen Gegner …"}</h2>
-      <ul class="exlog">${d.qs.map((q, i) => `<li><span>${mine[i] ? "✓" : "✗"}</span><span class="word" style="font-size:1rem">${wordHTML(BY.get(q.r))}</span>${H.gloss(BY.get(q.r))}<span class="small muted" style="margin-left:auto">Gegner ${i < theirs.length ? (theirs[i] ? "✓" : "✗") : "…"}</span></li>`).join("")}</ul>
+      <ul class="exlog">${d.qs.map((q, i) => `<li><span>${mine[i] ? "✓" : "✗"}</span><span class="word fs-1">${wordHTML(BY.get(q.r))}</span>${H.gloss(BY.get(q.r))}<span class="small muted" style="margin-left:auto">Gegner ${i < theirs.length ? (theirs[i] ? "✓" : "✗") : "…"}</span></li>`).join("")}</ul>
       <div class="row end"><a class="btn primary" href="#duell">Neues Duell</a></div></div></div>`;
     return;
   }
@@ -515,7 +520,6 @@ async function duelCreate() {
 
 /* ================= OWN THEMES WITH AI ================= */
 let aiTheme = { request: "", units: 3, busy: false, err: "", draft: null };
-const fold2 = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").trim();
 let DICTKEY = null;
 function dictMatch(w, artIn = "") {
   if (!DICTKEY) { DICTKEY = new Map(); WORDS.forEach((x) => keyOf(x).split("/").forEach((k) => { const n = fold2(k); if (!DICTKEY.has(n)) DICTKEY.set(n, []); DICTKEY.get(n).push(x); })); }
@@ -523,7 +527,7 @@ function dictMatch(w, artIn = "") {
   return a ? c.find((x) => x.p.split(",")[0].trim() === a) || null : c.find((x) => !isNoun(x.p)) || null;
 }
 function aiThemeHTML() {
-  if (aiTheme.busy) return `<div class="row" style="gap:10px"><span class="spinner"></span><span class="muted">Die KI baut dein Thema … (10–30 Sekunden)</span></div>`;
+  if (aiTheme.busy) return `<div class="row gap-m"><span class="spinner"></span><span class="muted">Die KI baut dein Thema … (10–30 Sekunden)</span></div>`;
   if (aiTheme.err) return `<div class="note">${esc(aiTheme.err)}</div>`;
   const t = aiTheme.draft; if (!t) return "";
   return `<div class="draft"><h2>${esc(t.emoji)} ${esc(t.name)}</h2><p class="muted small" style="margin:2px 0 10px">${esc(t.desc)}</p>
@@ -612,7 +616,6 @@ export function onKey(e, view) {
   if (view === "artikel" && /^[1-3]$/.test(e.key)) { answerArt(["der", "die", "das"][Number(e.key) - 1]); return true; }
   return false;
 }
-export const pendingDuel = () => duel.code;
 /** Sentences arrived from the AI: refresh the open result panel. */
 export function refreshSentences(view) {
   if (view === "schreiben" && typing?.result && $("typeRes")) $("typeRes").innerHTML = typeResult(BY.get(typing.r), typing.result);

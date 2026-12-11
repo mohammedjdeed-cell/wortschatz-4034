@@ -8,7 +8,7 @@ import * as Learn from "./learn.js";
 import * as Saetze from "./saetze.js";
 import * as Voice from "./voice.js";
 import * as Atlas from "./atlas.js";
-import { search } from "./search.js";
+import { search, norm } from "./search.js";
 import { startTour, tourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
 
@@ -44,7 +44,7 @@ function voiceRow() {
   if (!list.length) return `<li class="stack"><div class="lab"><b>Stimme</b><span>Auf diesem Gerät ist keine deutsche Stimme installiert. ${voiceTip()}</span></div></li>`;
   const good = list.some(Voice.naturalLabel);
   return `<li class="stack"><div class="lab"><b>Stimme</b><span>Natürliche Stimmen stehen oben (★).${good ? "" : " " + voiceTip()}</span></div>
-    <div class="row"><select id="voiceSel" class="input" style="flex:1;min-width:0">${list.map((v) => `<option value="${esc(v.voiceURI)}" ${v === cur ? "selected" : ""}>${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div></li>`;
+    <div class="row"><select id="voiceSel" class="input fill">${list.map((v) => `<option value="${esc(v.voiceURI)}" ${v === cur ? "selected" : ""}>${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div></li>`;
 }
 function voiceTip() {
   const ua = navigator.userAgent;
@@ -127,7 +127,7 @@ function startHTML() {
   return `<div class="page-head"><div><h1>Wo möchtest du anfangen?</h1>
       <p>Jeden Tag ${St.S.goal} Wörter aus dem Häufigkeitswörterbuch von Jones &amp; Tschirner, die häufigsten zuerst. Wörter, die du schon kennst, hakst du ab – dann kommt sofort ein neues.</p></div></div>
     <div class="panel pad">${levelsHTML()}</div>
-    ${cloud.enabled && !cloud.user ? `<div class="note" style="margin-top:12px"><span>Mit Konto wird dein Fortschritt auf allen Geräten gespeichert.</span><button class="btn" data-act="account">Anmelden</button></div>` : ""}`;
+    ${cloud.enabled && !cloud.user ? `<div class="note mt-m"><span>Mit Konto wird dein Fortschritt auf allen Geräten gespeichert.</span><button class="btn" data-act="account">Anmelden</button></div>` : ""}`;
 }
 function nextLessonHTML() {
   const u = Learn.pathLesson(); if (!u) return "";
@@ -146,9 +146,9 @@ function renderHeute() {
 
 /* ---------- Karten ---------- */
 function cardFront(w, mode) {
-  if (mode === "en") return `<div class="lbl">Auf Deutsch?</div>${gloss(w, "gloss-big")}<div class="meta" style="justify-content:center"><span>${esc(posLabel(w))}</span></div>`;
-  if (mode === "bild") return `${tile(w, "xl", { photo: true })}<div class="lbl">Was ist das?</div><div class="meta" style="justify-content:center"><span>${esc(posLabel(w))}</span></div>`;
-  return `<div class="meta" style="justify-content:center"><span class="chip">#${w.r}</span><span>${esc(posLabel(w))}</span></div><div class="word">${wordHTML(w)}</div>${spkBtn(sayText(w))}`;
+  if (mode === "en") return `<div class="lbl">Auf Deutsch?</div>${gloss(w, "gloss-big")}<div class="meta center"><span>${esc(posLabel(w))}</span></div>`;
+  if (mode === "bild") return `${tile(w, "xl", { photo: true })}<div class="lbl">Was ist das?</div><div class="meta center"><span>${esc(posLabel(w))}</span></div>`;
+  return `<div class="meta center"><span class="chip">#${w.r}</span><span>${esc(posLabel(w))}</span></div><div class="word">${wordHTML(w)}</div>${spkBtn(sayText(w))}`;
 }
 /** FSRS memory state in words: stability (days until recall drops to 90 %) and recall chance now. */
 function memLabel(r) {
@@ -161,9 +161,9 @@ function gradesHTML(r) {
   return St.GRADES.map(([g, l]) => `<button class="btn${g === 3 ? " primary" : ""}" data-grade="${g}"><span>${l}</span><small class="mono">${p[g]?.label || ""}</small><span class="kbd">${g}</span></button>`).join("");
 }
 function cardBack(w, L) {
-  return `<div class="wtitle" style="gap:12px;align-items:center">${tile(w, "", { photo: true })}<div style="flex:1;min-width:0"><div class="word">${wordHTML(w)}</div><div>${gloss(w)}</div></div>${spkBtn(sayText(w))}</div>
+  return `<div class="wtitle" style="gap:12px;align-items:center">${tile(w, "", { photo: true })}<div class="fill"><div class="word">${wordHTML(w)}</div><div>${gloss(w)}</div></div>${spkBtn(sayText(w))}</div>
     ${metaHTML(w)}${sentHTML(w.r)}
-    <div class="lbl" style="margin-top:auto">${memLabel(w.r)}</div>`;
+    <div class="lbl mt-auto">${memLabel(w.r)}</div>`;
 }
 function renderKarten() {
   if (!St.S.start) {
@@ -179,7 +179,7 @@ function renderKarten() {
   const r = deck[0], w = BY.get(r), L = St.S.learn[r];
   const mode = dir === "bild" && !hasPicture(w) ? "de" : dir;
   main.innerHTML = `<div class="deck">
-    <div class="deckbar"><span><b class="mono" style="color:var(--fg)">${deck.length}</b> fällig · ${total} im Kasten</span>
+    <div class="deckbar"><span><b class="mono strong">${deck.length}</b> fällig · ${total} im Kasten</span>
       <div class="seg" role="group" aria-label="Abfragerichtung">${[["de", `DE → ${isAr() ? "AR" : "EN"}`], ["en", `${isAr() ? "AR" : "EN"} → DE`], ["bild", "Bild → DE"]].map(([k, l]) => `<button data-dir="${k}" aria-pressed="${dir === k}">${l}</button>`).join("")}</div></div>
     <div class="flip${flipped ? " flipped" : ""}" id="flip">
       <span class="swipe-label l">Nochmal</span><span class="swipe-label r">Gut</span>
@@ -189,7 +189,7 @@ function renderKarten() {
       </div>
     </div>
     <div class="answer grades" id="answerRow" ${flipped ? "" : "hidden"}>${gradesHTML(r)}</div>
-    <div class="row" style="justify-content:center" ${flipped ? "" : "hidden"} id="retireRow"><button class="btn ghost" data-act="retire">Kenne ich sicher – aus dem Kasten nehmen</button></div>
+    <div class="row center" ${flipped ? "" : "hidden"} id="retireRow"><button class="btn ghost" data-act="retire">Kenne ich sicher – aus dem Kasten nehmen</button></div>
   </div>`;
   attachPhotos(main);
   bindSwipe();
@@ -223,7 +223,6 @@ function bindSwipe() {
 }
 
 /* ---------- Wörter ---------- */
-const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 let HINT = new Map(); // why a word matched the search (e.g. "Plural"), shown next to the result
 function filtered() {
   const raw = dict.q.trim(); const num = /^#?\d+$/.test(raw) ? Number(raw.replace("#", "")) : 0;
@@ -246,7 +245,7 @@ function itemHTML(w) {
   return `<li><button class="item" data-open="${w.r}">${tile(w)}<div><div class="w">${wordHTML(w)}</div>${gloss(w, "e")}</div>${HINT.get(w.r) ? `<span class="badge">${esc(HINT.get(w.r))}</span>` : ""}<span class="rank">${w.custom ? "eigen" : w.pack ? "FSP" : "#" + w.r}</span><span class="dot ${s}" title="${label}"></span></button></li>`;
 }
 function wordsHead(active) {
-  return `<div class="page-head"><div><h1>${active === "mine" ? "Meine Wörter" : "Wörterbuch"}</h1><p>${active === "mine" ? "Eigene Wörter und KI-Wortlisten. Was schon im Wörterbuch steht, wird automatisch zugeordnet." : `${MAXR.toLocaleString("de-DE")} Wörter, nach Häufigkeit geordnet.`}</p></div>
+  return `<div class="page-head"><div><h1>${active === "mine" ? "Meine Wörter" : "Wörterbuch"}</h1><p>${active === "mine" ? "Eigene Wörter und KI-Wortlisten. Was schon im Wörterbuch steht, wird automatisch zugeordnet." : `${MAXR.toLocaleString("de-DE")} Wörter nach Häufigkeit, dazu ${St.packWords().length} FSP-Fachwörter und deine eigenen Wörter.`}</p></div>
     <div class="seg" role="group" aria-label="Ansicht"><button data-wview="dict" aria-pressed="${active === "dict"}">Wörterbuch</button><button data-wview="mine" aria-pressed="${active === "mine"}">Meine Wörter${customWords().length ? ` · ${customWords().length}` : ""}</button></div></div>`;
 }
 function renderWoerter(onlyResults) {
@@ -302,7 +301,7 @@ function previewRow(it, i) {
     <div class="pmain"><span class="word" style="font-size:1.1rem">${wordHTML(w)}</span>${gloss(w)}</div><span class="badge${it.kind === "dict" && it.st === "new" ? " dict" : ""}">${badge}</span></li>`;
 }
 function previewHTML() {
-  if (mine.busy) return `<div class="panel pad"><div class="row" style="gap:10px"><span class="spinner"></span><span class="muted">${esc(mine.busy)}</span></div></div>`;
+  if (mine.busy) return `<div class="panel pad"><div class="row gap-m"><span class="spinner"></span><span class="muted">${esc(mine.busy)}</span></div></div>`;
   if (mine.err) return `<div class="note">${esc(mine.err)}</div>`;
   if (!mine.preview) return "";
   const n = mine.preview.filter((x) => x.checked && !x.disabled && x.kind !== "invalid").length;
@@ -315,16 +314,16 @@ function renderMine() {
   const list = customWords();
   main.innerHTML = `${wordsHead("mine")}
   <div class="grid2 even">
-    <div class="panel pad stack"><h2>Wörter eingeben</h2><p class="muted small" style="margin:0">Ein Wort pro Zeile, mit oder ohne Artikel – auch falsch geschrieben oder auf Englisch/Arabisch. Optional mit Bedeutung: <span class="mono">röntgen = to x-ray</span></p>
+    <div class="panel pad stack"><h2>Wörter eingeben</h2><p class="muted small m0">Ein Wort pro Zeile, mit oder ohne Artikel – auch falsch geschrieben oder auf Englisch/Arabisch. Optional mit Bedeutung: <span class="mono">röntgen = to x-ray</span></p>
       <textarea id="mineText" rows="5" placeholder="die Herzinsuffizienz&#10;Blutdruck&#10;nüchtern">${esc(mine.text)}</textarea>
       <div class="row end"><button class="btn primary" data-act="mineCheck">Prüfen und zuordnen</button></div></div>
-    <div class="panel pad stack"><h2>Wörter zu einem Thema</h2><p class="muted small" style="margin:0">Die KI schlägt passende Wörter für dein Niveau vor.</p>
+    <div class="panel pad stack"><h2>Wörter zu einem Thema</h2><p class="muted small m0">Die KI schlägt passende Wörter für dein Niveau vor.</p>
       <input id="mineTopic" class="input" type="text" maxlength="80" placeholder="z. B. Körper, Kardiologie, Technik" value="${esc(mine.topic)}">
       <div class="filters wrap">${TOPICS.map((t) => `<button data-topic="${esc(t)}" aria-pressed="${mine.topic === t}">${t}</button>`).join("")}</div>
       <div class="row end"><div class="seg" role="group" aria-label="Anzahl">${[10, 20, 30].map((n) => `<button data-mn="${n}" aria-pressed="${mine.n === n}">${n}</button>`).join("")}</div><button class="btn primary" data-act="mineTopic">Wörter vorschlagen</button></div></div>
   </div>
-  <div id="minePreview" class="section" style="margin-top:16px">${previewHTML()}</div>
-  <div class="section"><h2>Deine Wörter <span class="muted small" style="font-weight:400">${list.length}</span></h2>
+  <div id="minePreview" class="section mt-l">${previewHTML()}</div>
+  <div class="section"><h2>Deine Wörter <span class="muted small h-sub">${list.length}</span></h2>
     ${list.length ? `<ul class="dlist">${list.map(itemHTML).join("")}</ul>` : `<div class="panel empty"><p>Noch keine eigenen Wörter. Gib oben Wörter ein oder lass dir Wörter zu einem Thema vorschlagen.</p></div>`}</div>`;
   attachPhotos(main);
 }
@@ -407,7 +406,7 @@ function heatmap() {
     cells += d > end ? `<i style="visibility:hidden"></i>` : `<i data-l="${l}" data-tip="${new Date(d).toLocaleDateString("de-DE")}: ${n} Wiederholungen"></i>`;
   }
   return `<div class="heat" aria-label="Aktivität der letzten ${weeks} Wochen">${cells}</div>
-    <div class="legend" style="margin-top:8px"><span>weniger</span>${[0, 1, 2, 3, 4].map((l) => `<i style="background:var(--g${l});margin:0"></i>`).join("")}<span>mehr</span></div>`;
+    <div class="legend mt-s"><span>weniger</span>${[0, 1, 2, 3, 4].map((l) => `<i style="background:var(--g${l});margin:0"></i>`).join("")}<span>mehr</span></div>`;
 }
 function renderStand() {
   const k = Object.keys(St.S.known).length, l = Object.keys(St.S.learn).length; const seen = k + l;
@@ -424,7 +423,7 @@ function renderStand() {
   </div>
   <div class="grid2">
     <div class="panel pad"><div class="panel-head"><h2>Wörterbuch-Karte</h2><div class="legend"><span><i style="background:var(--g4)"></i>Bekannt</span><span><i style="background:var(--learn)"></i>Am Lernen</span><span><i style="background:var(--g0);box-shadow:inset 0 0 0 1px var(--line-strong)"></i>Neu</span></div></div>
-      <div id="mapHost"></div><p class="muted small" style="margin:8px 0 0">Ein Kästchen pro Wort, Rang 1 oben links. Antippen öffnet das Wort.</p></div>
+      <div id="mapHost"></div><p class="muted small mt-s m0b">Ein Kästchen pro Wort, Rang 1 oben links. Antippen öffnet das Wort.</p></div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div class="panel pad"><div class="panel-head"><h2>Gedächtnis</h2><span class="muted small">Karten nach Stabilität (FSRS)</span></div>
         <div class="bars">${boxes.map((n, i) => `<div class="b" data-tip="${i ? `Gedächtnis hält ${INTERVAL[i]}${i < 6 ? `–${INTERVAL[i + 1]}` : "+"} Tage` : "Neu oder gerade vergessen"}: ${n} Karten"><span class="n">${n}</span><i style="height:${Math.round((n / max) * 96)}px"></i><span>${i ? INTERVAL[i] + (i < 6 ? "" : "+") : "neu"}</span></div>`).join("")}</div></div>
@@ -453,11 +452,11 @@ let push = { loaded: false, on: false, hour: 18, busy: false, err: "" };
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 function pushHTML() {
-  if (!cloud.pushReady) return `<p class="muted small" style="margin:0;padding:14px">Tägliche Erinnerungen sind auf diesem Server noch nicht eingerichtet.</p>`;
-  if (isIOS && !standalone()) return `<p class="muted small" style="margin:0;padding:14px">Auf dem iPhone gibt es Erinnerungen nur in der installierten App: Teilen → „Zum Home-Bildschirm“, dann die App von dort öffnen.</p>`;
-  if (!push.loaded) return `<div style="padding:14px"><div class="skel"></div></div>`;
+  if (!cloud.pushReady) return `<p class="muted small empty-line">Tägliche Erinnerungen sind auf diesem Server noch nicht eingerichtet.</p>`;
+  if (isIOS && !standalone()) return `<p class="muted small empty-line">Auf dem iPhone gibt es Erinnerungen nur in der installierten App: Teilen → „Zum Home-Bildschirm“, dann die App von dort öffnen.</p>`;
+  if (!push.loaded) return `<div class="pad-s"><div class="skel"></div></div>`;
   return `<ul class="settings"><li><div class="lab"><b>Tägliche Erinnerung</b><span>${push.on ? `Jeden Tag um ${push.hour} Uhr, wenn Karten fällig sind oder deine Serie in Gefahr ist.` : "Eine Nachricht am Tag, nur wenn es etwas zu tun gibt."}</span></div><div class="seg"><button data-push="1" aria-pressed="${push.on}" ${push.busy ? "disabled" : ""}>An</button><button data-push="0" aria-pressed="${!push.on}" ${push.busy ? "disabled" : ""}>Aus</button></div></li>
-    ${push.on ? `<li><div class="lab"><b>Uhrzeit</b></div><select id="pushHour" class="input" style="width:auto">${Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<option value="${h}" ${h === push.hour ? "selected" : ""}>${h}:00 Uhr</option>`).join("")}</select></li>` : ""}
+    ${push.on ? `<li><div class="lab"><b>Uhrzeit</b></div><select id="pushHour" class="input w-auto">${Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<option value="${h}" ${h === push.hour ? "selected" : ""}>${h}:00 Uhr</option>`).join("")}</select></li>` : ""}
     ${push.err ? `<li><div class="note" style="flex:1">${esc(push.err)}</div></li>` : ""}</ul>`;
 }
 const drawPush = () => { const el = $("pushBox"); if (el) el.innerHTML = pushHTML(); };
@@ -478,13 +477,13 @@ function boardSection() {
   return `<div class="section"><h2>Rangliste</h2><div class="panel">
     <ul class="settings"><li><div class="lab"><b>Auf der Rangliste zeigen</b><span>${on ? "Andere angemeldete Lernende sehen deinen Namen, deine Punkte und deine Serie." : "Du bist nicht sichtbar. Die Rangliste siehst du trotzdem."}</span></div><div class="seg"><button data-board="1" aria-pressed="${on}">An</button><button data-board="0" aria-pressed="${!on}">Aus</button></div></li>
     ${on ? `<li><div class="lab"><b>Anzeigename</b><span>So erscheinst du auf der Rangliste</span></div><form id="boardName" class="row"><input class="input" name="n" maxlength="40" value="${esc(myBoardName())}" style="width:200px"><button class="btn" type="submit">Speichern</button></form></li>` : ""}</ul>
-    <div id="board"><div style="padding:14px"><div class="skel"></div></div></div></div></div>`;
+    <div id="board"><div class="pad-s"><div class="skel"></div></div></div></div></div>`;
 }
 async function loadBoard() {
   let all = [];
   try { all = await cloud.leaderboard(); } catch (e) { console.warn(e); }
   const el = $("board"); if (!el) return;
-  if (!all.length) { el.innerHTML = `<p class="muted small" style="margin:0;padding:14px">Noch niemand auf der Rangliste.${St.S.board?.visible ? "" : " Sei die erste Person – schalte oben „An“."}</p>`; return; }
+  if (!all.length) { el.innerHTML = `<p class="muted small empty-line">Noch niemand auf der Rangliste.${St.S.board?.visible ? "" : " Sei die erste Person – schalte oben „An“."}</p>`; return; }
   const me = all.findIndex((p) => p.id === cloud.user?.uid);
   const row = (p, i) => `<li class="${p.id === cloud.user?.uid ? "me" : ""}"><span class="pl">${i + 1}</span><span class="av" style="${p.photo ? `background-image:url('${esc(p.photo)}')` : ""}">${p.photo ? "" : esc((p.name || "?")[0].toUpperCase())}</span><span class="nm">${esc(p.name || "—")}</span><span class="muted small">${p.known || 0} bekannt · Serie ${p.streak || 0}</span><span class="sc">${p.xp || 0}</span></li>`;
   el.innerHTML = `<ol class="board">${all.slice(0, 20).map(row).join("")}${me >= 20 ? `<li class="gap" aria-hidden="true"><span class="pl">…</span></li>${row(all[me], me)}` : ""}</ol>
@@ -517,11 +516,11 @@ function renderAvatar() {
   else { b.style.backgroundImage = ""; b.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>`; }
 }
 function openAccount(mode = "in", err = "") {
-  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted" style="margin:0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>`); return; }
+  if (!cloud.enabled) { openSheet(`<h2>Konto</h2><p class="muted m0">Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.</p>`); return; }
   const u = cloud.user;
   if (u) {
     openSheet(`<h2>Konto</h2><div class="row" style="gap:12px"><span class="avatar" style="width:44px;height:44px;${u.photoURL ? `background-image:url('${esc(u.photoURL)}')` : ""}">${u.photoURL ? "" : esc((u.displayName || u.email || "?")[0].toUpperCase())}</span><div><b>${esc(u.displayName || "Ohne Namen")}</b><div class="muted small">${esc(u.email || "")}</div></div></div>
-      <p class="muted small" style="margin:0">Dein Fortschritt wird automatisch auf allen Geräten gespeichert, auf denen du angemeldet bist.</p>
+      <p class="muted small m0">Dein Fortschritt wird automatisch auf allen Geräten gespeichert, auf denen du angemeldet bist.</p>
       <div class="row end"><button class="btn" data-act="signout">Abmelden</button></div>`); return;
   }
   const up = mode === "up";
@@ -533,7 +532,7 @@ function openAccount(mode = "in", err = "") {
       <label class="field">Passwort<input name="pw" type="password" autocomplete="${up ? "new-password" : "current-password"}" minlength="6" required></label>
       ${err ? `<div class="err" role="alert">${esc(err)}</div>` : ""}
       <button class="btn primary block" type="submit">${up ? "Konto erstellen" : "Anmelden"}</button></form>
-    <div class="row" style="justify-content:space-between">${up ? `<button class="btn ghost" data-act="mode-in">Ich habe schon ein Konto</button>` : `<button class="btn ghost" data-act="mode-up">Neues Konto erstellen</button><button class="btn ghost" data-act="forgot">Passwort vergessen?</button>`}</div>`);
+    <div class="row between">${up ? `<button class="btn ghost" data-act="mode-in">Ich habe schon ein Konto</button>` : `<button class="btn ghost" data-act="mode-up">Neues Konto erstellen</button><button class="btn ghost" data-act="forgot">Passwort vergessen?</button>`}</div>`);
   $("authForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
     try { if (up) await cloud.signUpEmail(f.get("name"), f.get("email"), f.get("pw")); else await cloud.signInEmail(f.get("email"), f.get("pw")); closeSheet(); }

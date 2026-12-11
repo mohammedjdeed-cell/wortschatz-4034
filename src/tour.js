@@ -1,10 +1,10 @@
+import { esc } from "./visuals.js";
 // Guided tour (spotlight on each part of the screen) and per-page help, in English or Arabic.
 // The app UI stays German on purpose; explanations follow the learner's translation language.
 import * as St from "./state.js";
 
 const T = (en, ar) => ({ en, ar });
 const L = () => (St.S.lang === "ar" ? "ar" : "en");
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const UI = {
   next: T("Next", "التالي"), back: T("Back", "رجوع"), skip: T("Skip tour", "تخطّي الجولة"), done: T("Let's start", "لنبدأ"),
   of: T("of", "من"), help: T("Help", "مساعدة"), tour: T("Start the guided tour", "ابدأ الجولة التعريفية"), close: T("Close", "إغلاق"),

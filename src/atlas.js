@@ -4,12 +4,11 @@
 import * as St from "./state.js";
 import { esc } from "./visuals.js";
 import ATLAS from "./data/atlas.json";
+import { $, mainEl, shuffle, vib } from "./util.js";
 
 let H; // UI helpers from main.js: gloss, isAr, spkBtn, speak, toast
 export function initAtlas(h) { H = h; }
-const $ = (id) => document.getElementById(id);
-const main = () => $("main");
-const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const main = mainEl;
 export const REGIONS = ATLAS.regions;
 export const TERMS = ATLAS.terms;
 const REGION = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
@@ -36,7 +35,7 @@ function figHTML(id) {
       : `<div class="atask"><div class="big">${q.ok === q.order.length ? "🏆" : "💪"}</div><b>${q.ok} von ${q.order.length} beim ersten Versuch richtig</b><button class="btn" data-atl-figquiz="0">Beschriftung zeigen</button></div>`)
     : `<ol class="atlegend">${labels.map((l, i) => `<li class="${fig.sel === i ? "on" : ""}"><button class="atleg" data-atl-leg="${i}"><span class="atnum">${i + 1}</span><span class="atw"><span class="word">${artWord(l.w)}</span>${H.isAr() ? `<span class="tr ar" dir="rtl" lang="ar">${esc(l.ar)}</span>` : `<span class="en">${esc(l.en)}</span>`}</span></button>${H.spkBtn(l.w)}</li>`).join("")}</ol>`;
   return `<div class="panel atinfo" id="atinfo"><div class="atfig"><img src="/atlas/${id}.webp" alt="" onerror="this.closest('.atinfo').remove()">${labels.map(dot).join("")}</div>
-    <div class="atside"><div class="row" style="justify-content:space-between"><b>Anatomie ${id === "koerper" ? "· Überblick" : "· " + esc(REGION[id].name)}</b>${q ? `<button class="btn ghost" data-atl-figquiz="0">Beenden</button>` : `<button class="btn" data-atl-figquiz="1">Wo ist …? Abfragen</button>`}</div>${legend}</div></div>`;
+    <div class="atside"><div class="row between"><b>Anatomie ${id === "koerper" ? "· Überblick" : "· " + esc(REGION[id].name)}</b>${q ? `<button class="btn ghost" data-atl-figquiz="0">Beenden</button>` : `<button class="btn" data-atl-figquiz="1">Wo ist …? Abfragen</button>`}</div>${legend}</div></div>`;
 }
 const drawFig = () => { const el = $("atinfo"); if (el) el.outerHTML = figHTML(fig.id); };
 let quiz = null; // { region, qs, i, res, sel }
@@ -70,7 +69,7 @@ export function renderAtlas(arg = "") {
     ${REGIONS.map((r) => `<a class="atregion${region === r.id ? " on" : ""}" href="#atlas/${r.id}" role="listitem">${pic(r)}<b>${esc(r.name)}</b><span class="small muted mono">${count(r.id)}</span></a>`).join("")}
   </div>
   ${figHTML(region || "koerper")}
-  <div class="row" style="justify-content:space-between;margin:16px 0 8px"><h2 style="margin:0">${region ? `${REGION[region].emoji} ${esc(REGION[region].name)}` : "Alle Begriffe"} <span class="muted small" style="font-weight:400">${terms.length}</span></h2>
+  <div class="row" style="justify-content:space-between;margin:16px 0 8px"><h2 class="m0">${region ? `${REGION[region].emoji} ${esc(REGION[region].name)}` : "Alle Begriffe"} <span class="muted small h-sub">${terms.length}</span></h2>
     <div class="seg"><button data-atl-filter="all" aria-pressed="${!filter.open}">Alle</button><button data-atl-filter="open" aria-pressed="${filter.open}">Noch offen</button></div></div>
   ${terms.length ? `<ul class="atlist">${terms.map(termCard).join("")}</ul>` : `<div class="panel empty"><div class="big">✓</div><p>Alle Begriffe hier sind gelernt.</p></div>`}`;
 }
@@ -92,7 +91,7 @@ function renderQuiz(region) {
   if (quiz.i >= quiz.qs.length) {
     quiz.ended = true; const ok = quiz.res.filter(Boolean).length;
     main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${ok >= 8 ? "🏆" : "💪"}</div><h2>${ok} von ${quiz.qs.length} richtig</h2><p>Richtig beantwortete Begriffe sind jetzt als gelernt markiert.</p>
-      <div class="row" style="justify-content:center"><a class="btn" href="${back}">Zum Atlas</a><button class="btn primary" data-atl-again="${region}">Nochmal</button></div></div></div>`;
+      <div class="row center"><a class="btn" href="${back}">Zum Atlas</a><button class="btn primary" data-atl-again="${region}">Nochmal</button></div></div></div>`;
     return;
   }
   const q = quiz.qs[quiz.i]; const done = quiz.sel !== null;
@@ -116,8 +115,8 @@ export function onClick(t) {
   }
   if (d.atlDot !== undefined && fig.quiz) {
     const q = fig.quiz; const i = Number(d.atlDot); const target = q.order[q.i]; if (target === undefined) return true;
-    if (i === target) { if (q.wrong === null || q.wrong === undefined) q.ok++; (q.done ||= []).push(i); q.wrong = null; q.i++; try { navigator.vibrate?.(15); } catch {} }
-    else { q.wrong = i; q.missed = true; try { navigator.vibrate?.([30, 40, 30]); } catch {} }
+    if (i === target) { if (q.wrong === null || q.wrong === undefined) q.ok++; (q.done ||= []).push(i); q.wrong = null; q.i++; vib(15); }
+    else { q.wrong = i; q.missed = true; vib([30, 40, 30]); }
     if (q.wrong === null && q.i < q.order.length) { const labels = fig.id === "koerper" ? ATLAS.body.labels : REGION[fig.id].labels; H.speak(labels[q.order[q.i]].w); }
     drawFig(); return true;
   }
