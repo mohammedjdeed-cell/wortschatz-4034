@@ -446,6 +446,7 @@ function renderStand() {
     <li><div class="lab"><b>Zurücksetzen</b><span>Löscht deinen gesamten Fortschritt</span></div><div class="row" id="resetBox"><button class="btn danger" data-act="reset">Alles löschen</button></div></li>
   </ul></div>`;
   $("mapHost").appendChild(dictMap());
+  const heat = main.querySelector(".heat"); if (heat) heat.scrollLeft = heat.scrollWidth; // narrow screens: show the current week, older weeks scroll in from the left
   if (cloud.user) { loadBoard(); loadPush(); }
 }
 /* ---------- daily reminder ---------- */
