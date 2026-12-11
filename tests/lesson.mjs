@@ -42,7 +42,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   if (!next) fail(`${name}: no Nächste Lektion button`); else { const nid = await next.getAttribute("data-unit"); await next.click(); await page.waitForTimeout(300); h = await page.evaluate(() => location.hash); if (h !== `#lektion/${nid}`) fail(`${name}: next lesson went to ${h}`); else console.log(`${name}: next → ${h}`); }
   // Heute shows "Weiter mit Lektion N" when the path is a theme
   await page.goto(APP + "#thema/medizin"); await page.click('[data-path="theme"]'); await page.goto(APP + "#heute"); await page.waitForTimeout(200);
-  const nl = await page.textContent(".nextles").catch(() => ""); if (!/Weiter mit Lektion/.test(nl)) fail(`${name}: no next-lesson link on Heute`); else console.log(`${name}: Heute → ${nl.replace(/\s+/g, " ").trim()}`);
+  const nl = await page.textContent(".plan .steps").catch(() => ""); if (!/Lektion \d/.test(nl)) fail(`${name}: no next-lesson link on Heute`); else console.log(`${name}: Heute → ${nl.replace(/\s+/g, " ").trim()}`);
   if (OUT) await page.screenshot({ path: `${OUT}/${name}-heute.png` });
   // adaptive difficulty: words answered right twice come as typing questions
   await page.evaluate(() => { const S = JSON.parse(localStorage.getItem("wz4034")); Object.values(S.learn).forEach((L) => (L.qc = 2)); S.updated = Date.now(); localStorage.setItem("wz4034", JSON.stringify(S)); });

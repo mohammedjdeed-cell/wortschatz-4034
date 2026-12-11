@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy:firebase": "npm run build && firebase deploy --only hosting,firestore:rules",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "test": "node tests/fsrs.mjs && node tests/search.mjs && node tests/remind.mjs && node tests/smoke.mjs && node tests/layout.mjs && node tests/known.mjs && node tests/lesson.mjs && node tests/saetze.mjs && node tests/atlas.mjs && node tests/voice.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -100,7 +100,10 @@ npm run dev
 ```
 Without Firebase values, the app runs in local-only mode: progress is kept in localStorage and there is no login. Use `vercel dev` to run the AI function locally as well.
 
-### Smoke test (Playwright)
+### Tests (Playwright)
+`npm test` runs all suites against the preview server below and stops at the first failure.
+
+#### Smoke test
 ```bash
 npx vite build --mode test --outDir /tmp/dist-test
 npx vite preview --port 4173 --outDir /tmp/dist-test &

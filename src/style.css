@@ -468,8 +468,6 @@ select.input { height: 40px; }
 .cloze { font: 400 1.35rem/1.5 var(--f-word); margin: 0; max-width: 34ch; }
 .cloze .gap { display: inline-block; min-width: 3.5em; border-bottom: 2px solid var(--fg); color: transparent; margin: 0 2px; }
 .listenbtn { font-size: 1.05rem; padding: 0 22px; }
-.nextles { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 2px 12px; margin-top: 12px; color: inherit; text-decoration: none; }
-.nextles .lbl { grid-column: 1; } .nextles b { grid-column: 1; } .nextles .btn { grid-column: 2; grid-row: 1 / 3; }
 .nowrap { white-space: nowrap; }
 .qhead .qmeter { flex: 1; margin: 0 12px; } .qhead .qok { color: var(--ok); }
 .answer.grades { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -556,7 +554,6 @@ select.input { height: 40px; }
   .mode:hover { border-color: var(--line-strong); background: var(--hover); }
   .opt:hover:not(:disabled) { background: var(--hover); }
   .artbtn:hover:not(:disabled) { background: var(--hover); }
-  .nextles:hover { background: var(--hover); }
   .stile:hover:not(:disabled) { background: var(--hover); }
 }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
