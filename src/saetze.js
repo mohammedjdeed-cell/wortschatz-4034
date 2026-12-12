@@ -1,6 +1,7 @@
 // Sätze: from words to sentences. Word order, article/case gaps, own sentences checked by the AI, and sentence patterns
 // (verb + preposition + case, Nebensatz, Passiv, Konjunktiv II, FSP phrases). Tracks per word whether it can be used in a sentence.
 import * as St from "./state.js";
+import { icon, glyph } from "./icons.js";
 import { BY } from "./state.js";
 import { getSentences, aiCall } from "./ai.js";
 import { esc, wordHTML, keyOf, isNoun, gender, sayText } from "./visuals.js";
@@ -75,7 +76,7 @@ export function renderSaetze(arg = "") {
   if (mode === "muster") return sub ? patternSession(sub) : renderMusterList();
   sx = null;
   const have = withSentence().length, mastered = Object.keys(used()).filter((r) => canUse(Number(r))).length;
-  const card = (href, emo, title, desc, extra = "") => `<a class="mode" href="${href}"><span class="memo">${emo}</span><span class="mbody"><b>${title}</b><span class="muted small">${desc}</span></span>${extra}</a>`;
+  const card = (href, emo, title, desc, extra = "") => `<a class="mode" href="${href}"><span class="memo">${glyph(emo)}</span><span class="mbody"><b>${title}</b><span class="muted small">${desc}</span></span>${extra}${icon("chevron-right", "chev")}</a>`;
   main().innerHTML = `<a class="back" href="#ueben">← Üben</a><div class="page-head"><div><h1>Sätze</h1><p>Vom Wort zum Satz: Wörter erst im Satz bauen, dann selbst benutzen. Dein Wort ist immer markiert.</p></div></div>
     <div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><span class="k">Sicher im Satz</span><span class="v">${mastered}<small> Wörter</small></span></div><div class="stat"><span class="k">Muster geübt</span><span class="v">${Object.keys(St.S.pats || {}).length}<small> / ${PATTERNS.length}</small></span></div></div>
     <div class="section"><h2>Mit deinen Wörtern</h2><div class="modes">
@@ -97,7 +98,7 @@ function wordSession(mode) {
   }
   const title = mode === "bau" ? "Satzbau" : "Artikel & Kasus";
   if (!sx.items.length) {
-    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">🧱</div><h2>Noch keine Sätze</h2><p>Dafür brauchst du gelernte Wörter mit Beispielsatz${mode === "luecke" ? " (mit Artikel)" : ""}. Lerne ein paar Wörter auf „Heute“ – oder übe die Satzmuster.</p><div class="row center"><a class="btn" href="#saetze">Zurück</a><a class="btn primary" href="#saetze/muster~praep">Satzmuster</a></div></div></div>`;
+    main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("🧱")}</div><h2>Noch keine Sätze</h2><p>Dafür brauchst du gelernte Wörter mit Beispielsatz${mode === "luecke" ? " (mit Artikel)" : ""}. Lerne ein paar Wörter auf „Heute“ – oder übe die Satzmuster.</p><div class="row center"><a class="btn" href="#saetze">Zurück</a><a class="btn primary" href="#saetze/muster~praep">Satzmuster</a></div></div></div>`;
     sx = null; return;
   }
   drawItem(title, "#saetze");
@@ -162,10 +163,10 @@ function nextOwnWord(skip = 0) {
 function renderEigen(r) {
   if (r && BY.has(r) && own.r !== r) own = { r, text: "", busy: false, res: null, err: "" };
   if (!own.r || !BY.has(own.r)) own = { r: nextOwnWord(), text: "", busy: false, res: null, err: "" };
-  if (!own.r) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">✍️</div><h2>Noch keine Wörter</h2><p>Lerne zuerst ein paar Wörter – dann bildest du hier eigene Sätze damit.</p><a class="btn primary" href="#heute">Heute</a></div></div>`; return; }
+  if (!own.r) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("✍️")}</div><h2>Noch keine Wörter</h2><p>Lerne zuerst ein paar Wörter – dann bildest du hier eigene Sätze damit.</p><a class="btn primary" href="#heute">Heute</a></div></div>`; return; }
   const w = BY.get(own.r); const res = own.res;
   const lvl = usedLevel(own.r);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Eigener Satz</b>${lvl ? ` · ${canUse(own.r) ? "sicher im Satz ✓" : "1× richtig"}` : ""}</span><a class="btn ghost" href="#saetze">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Eigener Satz</b>${lvl ? ` · ${canUse(own.r) ? "sicher im Satz ✓" : "1× richtig"}` : ""}</span><a class="icon-btn exit" href="#saetze" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>
     <div class="panel qcard"><span class="lbl">Bilde einen Satz mit</span><div class="row center gap-s"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w)}
       <p class="small muted m0">Tipp: ein Satz aus deinem Alltag oder aus der Klinik. Mutig sein – Fehler sind hier erwünscht.</p></div>
     <form id="ownForm" class="typeform"><textarea id="ownText" rows="3" maxlength="300" lang="de" spellcheck="false" placeholder="z. B. ${esc(isNoun(w.p) ? `Ich habe ${w.p.split(",")[0] === "der" ? "den" : w.p.split(",")[0]} ${keyOf(w)} …` : `Gestern habe ich … ${keyOf(w)} …`)}" ${own.busy ? "disabled" : ""}>${esc(own.text)}</textarea>

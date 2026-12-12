@@ -54,6 +54,8 @@ const STEPS = [
 ];
 
 let step = -1, steps = [], onEnd = null;
+/** First match that is actually on screen (e.g. the EN/ع switch is only in the top bar on wider screens). */
+const visibleEl = (sel) => [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length) || null;
 const $ = (id) => document.getElementById(id);
 export function startTour(after) {
   steps = STEPS.filter((s) => !s.when || s.when()); step = 0; onEnd = after || null;
@@ -80,7 +82,7 @@ function show() {
   card.innerHTML = `<div class="tour-top"><span class="small muted">${step + 1} ${UI.of[lang]} ${steps.length}</span><button class="btn ghost" data-tour="end">${UI.skip[lang]}</button></div>
     <h3>${esc(s.t[lang])}</h3><p>${esc(s.b[lang])}</p>
     <div class="tour-nav">${step ? `<button class="btn" data-tour="prev">${UI.back[lang]}</button>` : "<span></span>"}<button class="btn primary" data-tour="next">${step === steps.length - 1 ? UI.done[lang] : UI.next[lang]}</button></div>`;
-  const target = s.sel && document.querySelector(s.sel);
+  const target = s.sel && visibleEl(s.sel);
   if (target) target.scrollIntoView({ block: "center", behavior: "instant" in document.documentElement.style ? "instant" : "auto" });
   requestAnimationFrame(() => place());
   card.querySelector('[data-tour="next"]').focus({ preventScroll: true });
@@ -88,7 +90,7 @@ function show() {
 function place() {
   if (step < 0 || !steps[step]) return;
   const s = steps[step]; const hole = $("tourHole"), card = $("tourCard");
-  const target = s.sel && document.querySelector(s.sel);
+  const target = s.sel && visibleEl(s.sel);
   const tour = $("tour"); tour.classList.toggle("dim", !target);
   if (!target) { hole.style.display = "none"; card.style.cssText = ""; card.classList.add("center"); return; }
   card.classList.remove("center");

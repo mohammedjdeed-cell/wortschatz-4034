@@ -2,6 +2,7 @@
 // the medical term (Teil 3) and the wording in the doctor's letter (Teil 2). Grouped by body region, with pictures
 // (public/atlas/<region>.webp, emoji until they exist), speech for every step, "Gelernt" synced in S.atlas, and a quiz.
 import * as St from "./state.js";
+import { icon, glyph } from "./icons.js";
 import { esc } from "./visuals.js";
 import ATLAS from "./data/atlas.json";
 import { $, mainEl, shuffle, vib, announce } from "./util.js";
@@ -33,7 +34,7 @@ function figHTML(id) {
   const dot = (l, i) => `<button class="atdot${fig.sel === i ? " on" : ""}${q && q.wrong === i ? " no" : ""}${q && q.done?.includes(i) ? " ok" : ""}" style="left:${l.x}%;top:${l.y}%" data-atl-dot="${i}" aria-label="${q ? `Punkt ${i + 1}` : esc(l.w)}">${q && !q.done?.includes(i) ? "" : i + 1}</button>`;
   const legend = q
     ? (target >= 0 ? `<div class="atask"><span class="lbl">Wo ist …? ${q.i + 1}/${q.order.length}</span><div class="word qword">${artWord(labels[target].w)}</div>${H.spkBtn(labels[target].w)}<span class="small muted">Tippe den richtigen Punkt im Bild an.</span></div>`
-      : `<div class="atask"><div class="big">${q.ok === q.order.length ? "🏆" : "💪"}</div><b>${q.ok} von ${q.order.length} beim ersten Versuch richtig</b><button class="btn" data-atl-figquiz="0">Beschriftung zeigen</button></div>`)
+      : `<div class="atask"><div class="big">${glyph(q.ok === q.order.length ? "🏆" : "💪")}</div><b>${q.ok} von ${q.order.length} beim ersten Versuch richtig</b><button class="btn" data-atl-figquiz="0">Beschriftung zeigen</button></div>`)
     : `<ol class="atlegend">${labels.map((l, i) => `<li class="${fig.sel === i ? "on" : ""}"><button class="atleg" data-atl-leg="${i}"><span class="atnum">${i + 1}</span><span class="atw"><span class="word">${artWord(l.w)}</span>${H.isAr() ? `<span class="tr ar" dir="rtl" lang="ar">${esc(l.ar)}</span>` : `<span class="en">${esc(l.en)}</span>`}</span></button>${H.spkBtn(l.w)}</li>`).join("")}</ol>`;
   return `<div class="panel atinfo" id="atinfo"><div class="atfig">${q ? "" : `<button class="atzoombtn" data-atl-zoom="1" aria-label="Bild vergrößern" title="Vergrößern">⤢</button>`}<img src="/atlas/${id}.webp" alt="" onerror="this.closest('.atinfo').remove()">${labels.map(dot).join("")}</div>
     <div class="atside"><div class="row between"><b>Anatomie ${id === "koerper" ? "· Überblick" : "· " + esc(REGION[id].name)}</b>${q ? `<button class="btn ghost" data-atl-figquiz="0">Beenden</button>` : `<button class="btn" data-atl-figquiz="1">Wo ist …? Abfragen</button>`}</div>${legend}</div></div>`;
@@ -81,9 +82,9 @@ export function renderAtlas(arg = "") {
     ${REGIONS.map((r) => `<a class="atregion${region === r.id ? " on" : ""}" href="#atlas/${r.id}" role="listitem">${pic(r)}<b>${esc(r.name)}</b><span class="small muted mono">${count(r.id)}</span></a>`).join("")}
   </div>
   ${figHTML(region || "koerper")}
-  <div class="row" style="justify-content:space-between;margin:16px 0 8px"><h2 class="m0">${region ? `${REGION[region].emoji} ${esc(REGION[region].name)}` : "Alle Begriffe"} <span class="muted small h-sub">${terms.length}</span></h2>
+  <div class="row" style="justify-content:space-between;margin:16px 0 8px"><h2 class="m0">${region ? `${esc(REGION[region].name)}` : "Alle Begriffe"} <span class="muted small h-sub">${terms.length}</span></h2>
     <div class="seg"><button data-atl-filter="all" aria-pressed="${!filter.open}">Alle</button><button data-atl-filter="open" aria-pressed="${filter.open}">Noch offen</button></div></div>
-  ${terms.length ? `<ul class="atlist">${terms.map(termCard).join("")}</ul>` : `<div class="panel empty"><div class="big">✓</div><p>Alle Begriffe hier sind gelernt.</p></div>`}`;
+  ${terms.length ? `<ul class="atlist">${terms.map(termCard).join("")}</ul>` : `<div class="panel empty"><div class="big">${glyph("✓")}</div><p>Alle Begriffe hier sind gelernt.</p></div>`}`;
 }
 
 /* ---------- quiz: patient phrase → medical term, or medical term → lay term ---------- */
