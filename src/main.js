@@ -172,7 +172,7 @@ function renderHeute() {
 function cardFront(w, mode) {
   if (mode === "en") return `<div class="lbl">Auf Deutsch?</div>${gloss(w, "gloss-big")}<div class="meta center"><span>${esc(posLabel(w))}</span></div>`;
   if (mode === "bild") return `${tile(w, "xl", { photo: true })}<div class="lbl">Was ist das?</div><div class="meta center"><span>${esc(posLabel(w))}</span></div>`;
-  return `<div class="meta center"><span class="chip">#${w.r}</span><span>${esc(posLabel(w))}</span></div><div class="word">${wordHTML(w)}</div>${spkBtn(sayText(w))}`;
+  return `<div class="lbl">Was bedeutet …</div><div class="word">${wordHTML(w)}</div><div class="meta center"><span>${esc(posLabel(w))}</span></div>${spkBtn(sayText(w))}`;
 }
 /** FSRS memory state in words: stability (days until recall drops to 90 %) and recall chance now. */
 function memLabel(r) {
@@ -182,13 +182,14 @@ function memLabel(r) {
 }
 function gradesHTML(r) {
   const p = St.preview(r);
-  return St.GRADES.map(([g, l]) => `<button class="btn${g === 3 ? " primary" : ""}" data-grade="${g}"><span>${l}</span><small class="mono">${p[g]?.label || ""}</small><span class="kbd">${g}</span></button>`).join("");
+  return St.GRADES.map(([g, l]) => `<button class="btn g${g}${g === 3 ? " primary" : ""}" data-grade="${g}"><span>${l}</span><small class="mono">${p[g]?.label || ""}</small><span class="kbd">${g}</span></button>`).join("");
 }
 function cardBack(w, L) {
   return `<div class="wtitle" style="gap:12px;align-items:center">${tile(w, "", { photo: true })}<div class="fill"><div class="word">${wordHTML(w)}</div><div>${gloss(w)}</div></div>${spkBtn(sayText(w))}</div>
     ${metaHTML(w)}${sentHTML(w.r)}
     <div class="lbl mt-auto">${memLabel(w.r)}</div>`;
 }
+let kDone = 0; // cards answered since opening Karteikarten (session progress bar)
 function renderKarten() {
   if (!St.S.start) {
     main.innerHTML = `<div class="page-head"><div><h1>Karten</h1><p>Wähle zuerst dein Startniveau – dann kommen deine ersten Wörter in den Karteikasten.</p></div></div><div class="panel pad">${levelsHTML()}</div>`;
@@ -203,8 +204,10 @@ function renderKarten() {
   const r = deck[0], w = BY.get(r), L = St.S.learn[r];
   const mode = dir === "bild" && !hasPicture(w) ? "de" : dir;
   main.innerHTML = `<div class="deck">
-    <div class="deckbar"><span><b class="mono strong">${deck.length}</b> fällig · ${total} im Kasten</span>
-      <div class="seg" role="group" aria-label="Abfragerichtung">${[["de", `DE → ${isAr() ? "AR" : "EN"}`], ["en", `${isAr() ? "AR" : "EN"} → DE`], ["bild", "Bild → DE"]].map(([k, l]) => `<button data-dir="${k}" aria-pressed="${dir === k}">${l}</button>`).join("")}</div></div>
+    <div class="deckbar kbar"><a class="icon-btn exit" href="#ueben" aria-label="Beenden" title="Beenden">${icon("x")}</a>
+      <div class="sessprog" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="${kDone + deck.length}" aria-valuenow="${kDone}"><i style="width:${(kDone / (kDone + deck.length)) * 100}%"></i></div>
+      <span class="kcount" title="${total} Karten im Kasten"><b>${deck.length}</b> fällig</span></div>
+    <div class="row center kdir"><div class="seg" role="group" aria-label="Abfragerichtung">${[["de", `DE → ${isAr() ? "AR" : "EN"}`], ["en", `${isAr() ? "AR" : "EN"} → DE`], ["bild", "Bild → DE"]].map(([k, l]) => `<button data-dir="${k}" aria-pressed="${dir === k}">${l}</button>`).join("")}</div></div>
     <div class="flip${flipped ? " flipped" : ""}" id="flip">
       <span class="swipe-label l">Nochmal</span><span class="swipe-label r">Gut</span>
       <div class="flip-inner" id="flipInner" role="button" tabindex="0" aria-label="Karte umdrehen">
@@ -212,8 +215,9 @@ function renderKarten() {
         <div class="face back">${cardBack(w, L)}</div>
       </div>
     </div>
+    <div class="answer reveal" id="revealRow" ${flipped ? "hidden" : ""}><button class="btn primary big block" data-act="flip">Antwort zeigen</button></div>
     <div class="answer grades" id="answerRow" ${flipped ? "" : "hidden"}>${gradesHTML(r)}</div>
-    <div class="row center" ${flipped ? "" : "hidden"} id="retireRow"><button class="btn ghost" data-act="retire">Kenne ich sicher – aus dem Kasten nehmen</button></div>
+    <div class="row center" ${flipped ? "" : "hidden"} id="retireRow"><button class="btn ghost" data-act="retire">${icon("circle-check")} Kenne ich sicher</button></div>
   </div>`;
   attachPhotos(main);
   bindSwipe();
@@ -221,13 +225,13 @@ function renderKarten() {
 }
 function flip() {
   if (flipped || !$("flip")) return; flipped = true;
-  $("flip").classList.add("flipped"); $("answerRow").hidden = false; $("retireRow").hidden = false;
+  $("flip").classList.add("flipped"); $("answerRow").hidden = false; $("retireRow").hidden = false; $("revealRow").hidden = true;
   getSentences(St.dueDeck().slice(0, 8));
   if (navigator.vibrate) navigator.vibrate(8);
 }
 function doAnswer(grade) {
   const r = St.dueDeck()[0]; if (!r) return;
-  St.answer(r, grade); flipped = false; if (navigator.vibrate) navigator.vibrate(grade >= 3 ? [10, 30, 10] : 25);
+  St.answer(r, grade); flipped = false; kDone++; if (navigator.vibrate) navigator.vibrate(grade >= 3 ? [10, 30, 10] : 25);
   renderKarten(); getSentences(St.dueDeck().slice(0, 6));
 }
 function bindSwipe() {
@@ -623,7 +627,7 @@ const VIEWS = {
 let viewArg = "", lastRoute = "";
 function render() {
   const route = view + "/" + viewArg; // a new screen fades in; re-renders of the same screen don't
-  if (route !== lastRoute) { lastRoute = route; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
+  if (route !== lastRoute) { lastRoute = route; if (view === "karten") kDone = 0; main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
   const tab = TAB_OF[view] || view;
   document.querySelectorAll("#dock a").forEach((a) => (a.dataset.v === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   (VIEWS[view] || VIEWS.heute)();
@@ -720,6 +724,7 @@ document.addEventListener("click", async (e) => {
     case "retry": AI.resetAI(); render(); getSentences([...St.S.today.ranks]); break;
     case "again": doAnswer(1); break;
     case "good": doAnswer(3); break;
+    case "flip": flip(); break;
     case "retire": { const x = St.dueDeck()[0]; St.retire(x); flipped = false; renderKarten(); toast(`„${BY.get(x).w}“ als bekannt markiert`); break; }
     case "learn": St.learnWord(r); openWord(r); toast("In den Karteikasten gelegt"); break;
     case "known": St.retire(r); openWord(r); if (view === "woerter") renderWoerter(true); break;

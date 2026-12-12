@@ -209,7 +209,7 @@ function questionHTML(q, i, total) {
   let label, prompt;
   if (t === "de") { label = "Was bedeutet …"; prompt = `<div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}`; }
   else if (t === "tr") { label = "Wie heißt das auf Deutsch?"; prompt = `<div class="qword">${H.gloss(w, "gloss-big")}</div>${tile(w)}`; }
-  else if (t === "listen") { label = "Was hörst du?"; prompt = `<button class="btn big listenbtn" data-say="${esc(sayText(w))}">🔊 Nochmal hören</button>`; }
+  else if (t === "listen") { label = "Was hörst du?"; prompt = `<button class="btn big listenbtn" data-say="${esc(sayText(w))}">${icon("volume-2")} Nochmal hören</button>`; }
   else if (t === "cloze") {
     const c = clozeOf(q.r); const s = c.s; const tr = H.isAr() && s.ar_s ? `<span class="tr ar" dir="rtl" lang="ar">${esc(s.ar_s)}</span>` : `<span class="en">${esc(s.en || "")}</span>`;
     label = "Welches Wort fehlt?"; prompt = `<p class="cloze">${esc(c.de.slice(0, c.at))}<span class="gap">${"_".repeat(Math.max(4, Math.min(12, c.len)))}</span>${esc(c.de.slice(c.at + c.len))}</p>${tr}`;
@@ -266,7 +266,7 @@ export function renderQuiz() {
   leave(); // a fresh render never has an answer animation pending
   if (quiz.i >= quiz.qs.length) return renderQuizEnd();
   const q = prepQuestion(quiz.qs[quiz.i], quiz.pool);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Schnell-Quiz</b> · ${esc(quiz.src)}</span><a class="btn ghost" href="#ueben">Beenden</a></div>${questionHTML(q, quiz.i, quiz.qs.length)}</div>`;
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Schnell-Quiz</b> · ${esc(quiz.src)}</span><a class="icon-btn exit" href="#ueben" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>${questionHTML(q, quiz.i, quiz.qs.length)}</div>`;
   afterQuestion(q);
 }
 function missedHTML(missed) {
@@ -313,7 +313,7 @@ export function renderLektion(uid) {
   if (!les || les.uid !== uid) { if (!findUnit(uid)) { location.hash = "themen"; return; } startLesson(uid); return; }
   leave();
   const u = findUnit(uid); const t = getTheme(u.theme);
-  const bar = (right) => `<div class="deckbar"><span><b>Lektion ${u.n}</b> · ${esc(t.emoji)} ${esc(u.title || t.name)}</span>${right}<a class="btn ghost" href="#thema/${u.theme}">Beenden</a></div>`;
+  const bar = (right) => `<div class="deckbar"><span><b>Lektion ${u.n}</b> · ${esc(t.emoji)} ${esc(u.title || t.name)}</span>${right}<a class="icon-btn exit" href="#thema/${u.theme}" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>`;
   if (les.phase === "intro") {
     const r = les.intro[les.k]; const w = BY.get(r); const last = les.k === les.intro.length - 1;
     main().innerHTML = `<div class="deck">${bar(`<span class="small muted mono">${les.k + 1}/${les.intro.length}</span>`)}
@@ -365,7 +365,7 @@ export function renderSchreiben() {
   const r = typing && !typing.result && deck.includes(typing.r) ? typing.r : deck[0];
   if (!typing || typing.r !== r) typing = { r, result: null };
   const w = BY.get(r);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b class="mono strong">${deck.length}</b> fällig</span><a class="btn ghost" href="#ueben">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b class="mono strong">${deck.length}</b> fällig</span><a class="icon-btn exit" href="#ueben" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>
     <div class="panel qcard">${tile(w, "", { photo: true })}<span class="lbl">${esc(posLabel(w))}${isNoun(w.p) ? " · mit Artikel" : ""}</span>${H.gloss(w, "gloss-big")}</div>
     <form id="typeForm" class="typeform" autocomplete="off"><input id="typeIn" class="input big" lang="de" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${isNoun(w.p) ? "z. B. der Tisch" : "Deutsches Wort"}" ${typing.result ? "disabled" : ""} value="${esc(typing.input || "")}">
       <div class="umlauts">${["ä", "ö", "ü", "ß"].map((c) => `<button type="button" class="btn" data-ins="${c}">${c}</button>`).join("")}<button class="btn primary" type="submit">${typing.result ? "Weiter" : "Prüfen"}</button></div></form>
@@ -395,7 +395,7 @@ export function renderArtikel() {
     art = { deck: shuffle([...new Set(pool)]).slice(0, 20), i: 0, ok: 0, streak: 0, best: 0, locked: false };
   }
   const w = BY.get(art.deck[art.i]);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>der · die · das</b> · ${art.i + 1}/${art.deck.length}</span><span class="small muted">Serie <b class="mono strong">${art.streak}</b></span><a class="btn ghost" href="#ueben">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>der · die · das</b> · ${art.i + 1}/${art.deck.length}</span><span class="small muted">Serie <b class="mono strong">${art.streak}</b></span><a class="icon-btn exit" href="#ueben" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>
     <div class="panel qcard">${tile(w, "", { photo: true })}<div class="word qword">${esc(keyOf(w))}</div>${H.gloss(w)}</div>
     <div class="arts">${["der", "die", "das"].map((a, k) => `<button class="artbtn a-${a}" data-art="${a}"><span class="kbd">${k + 1}</span>${a}</button>`).join("")}</div></div>`;
   attachPhotos(main());

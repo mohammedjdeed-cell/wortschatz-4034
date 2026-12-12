@@ -166,7 +166,7 @@ function renderEigen(r) {
   if (!own.r) { main().innerHTML = `<div class="deck"><div class="panel empty"><div class="big">${glyph("✍️")}</div><h2>Noch keine Wörter</h2><p>Lerne zuerst ein paar Wörter – dann bildest du hier eigene Sätze damit.</p><a class="btn primary" href="#heute">Heute</a></div></div>`; return; }
   const w = BY.get(own.r); const res = own.res;
   const lvl = usedLevel(own.r);
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Eigener Satz</b>${lvl ? ` · ${canUse(own.r) ? "sicher im Satz ✓" : "1× richtig"}` : ""}</span><a class="btn ghost" href="#saetze">Beenden</a></div>
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Eigener Satz</b>${lvl ? ` · ${canUse(own.r) ? "sicher im Satz ✓" : "1× richtig"}` : ""}</span><a class="icon-btn exit" href="#saetze" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>
     <div class="panel qcard"><span class="lbl">Bilde einen Satz mit</span><div class="row center gap-s"><div class="word qword">${wordHTML(w)}</div>${H.spkBtn(sayText(w))}</div>${H.gloss(w)}
       <p class="small muted m0">Tipp: ein Satz aus deinem Alltag oder aus der Klinik. Mutig sein – Fehler sind hier erwünscht.</p></div>
     <form id="ownForm" class="typeform"><textarea id="ownText" rows="3" maxlength="300" lang="de" spellcheck="false" placeholder="z. B. ${esc(isNoun(w.p) ? `Ich habe ${w.p.split(",")[0] === "der" ? "den" : w.p.split(",")[0]} ${keyOf(w)} …` : `Gestern habe ich … ${keyOf(w)} …`)}" ${own.busy ? "disabled" : ""}>${esc(own.text)}</textarea>

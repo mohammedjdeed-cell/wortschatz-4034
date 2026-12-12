@@ -365,7 +365,7 @@ textarea, .input { width: 100%; border: 1px solid var(--line-strong); border-rad
 .temo { font-size: 1.7rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--sunk); flex: none; }
 .tbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .tmeta { font-size: 0.74rem; color: var(--faint); }
-.back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 0.88rem; margin-bottom: 8px; }
+a.back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 0.88rem; margin-bottom: 8px; }
 .units { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .unit { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
 .unit:first-child { border-top: 0; }
@@ -832,3 +832,64 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 .pathchip { border-bottom: 0; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
 @media (max-width: 720px) { .page > .page-head:first-child > .icon-btn { margin-right: 88px; } .page > .page-head:has(> .icon-btn) h1 { padding-right: 0; } }
+
+/* ---------- practice screens: flashcards + quiz (shared header, big prompt, answers in the thumb zone) ---------- */
+.deckbar { min-height: 44px; flex-wrap: nowrap; }
+.deckbar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deckbar .exit { order: -1; margin-left: -10px; flex: none; }
+.sessprog { flex: 1; height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.sessprog i { display: block; height: 100%; background: var(--ink); border-radius: 4px; transition: width 0.35s cubic-bezier(.2,.7,.2,1); }
+.kcount { font-size: 0.85rem; color: var(--muted); white-space: nowrap; } .kcount b { color: var(--fg); font-weight: 650; }
+.kdir .seg button { font-size: 0.78rem; padding: 4px 10px; }
+
+/* quiz progress: one segmented bar instead of tiny dots */
+.qhead { gap: 12px; }
+.qhead > .small { font-size: 0.8rem; }
+.dots { flex: 1; gap: 4px; }
+.dots i { flex: 1; width: auto; height: 6px; border-radius: 3px; border: 0; background: var(--sunk); }
+.dots i.ok { background: var(--good); } .dots i.no { background: var(--bad); } .dots i.cur { background: var(--ink); opacity: 0.45; }
+.qhead .qmeter { height: 6px; border-radius: 3px; margin: 0; }
+
+/* prompt card */
+.qcard { border-radius: 24px; padding: 32px 20px; min-height: 240px; gap: 12px; }
+.qcard .lbl, .face .lbl { font-size: 0.72rem; color: var(--muted); }
+.qcard .qword, .qcard .qword .word { font-size: 2.4rem; line-height: 1.1; }
+.qcard .gloss-big { font-size: 1.7rem; }
+.listenbtn svg.i { width: 22px; height: 22px; }
+
+/* answer options: large, calm, clear right/wrong */
+.opts { gap: 10px; }
+.opt { min-height: 58px; padding: 12px 16px; border-radius: 16px; border-color: var(--line); font-size: 1rem; box-shadow: none; }
+.opt .kbd { flex: none; }
+@media (pointer: coarse) { .opt .kbd { display: none; } }
+@media (hover: hover) { .opt:hover:not(:disabled) { border-color: var(--line-strong); background: var(--hover); } }
+.opt.right { background: color-mix(in srgb, var(--good) 14%, var(--surface)); border-color: var(--good); color: var(--fg); }
+.opt.wrong { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); border-color: var(--bad); }
+.opt:disabled:not(.right):not(.wrong) { opacity: 0.55; }
+
+/* flashcard */
+.face { border-radius: 24px; padding: 24px; min-height: 320px; }
+.face.front { gap: 14px; }
+.face.front .word { font-size: 2.6rem; }
+.face.front .hint-touch { display: none !important; }
+.answer.reveal { grid-template-columns: 1fr; }
+.answer.grades .btn { border-radius: 14px; min-height: 58px; border-color: transparent; }
+.answer.grades .btn.g1 { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--bad); }
+.answer.grades .btn.g2 { background: var(--sunk); color: var(--fg); }
+.answer.grades .btn.g4 { background: color-mix(in srgb, var(--good) 12%, var(--surface)); color: var(--good); }
+.answer.grades .btn span { font-weight: 650; }
+#retireRow .btn svg.i { width: 16px; height: 16px; }
+
+@media (max-width: 720px) {
+  .deck { min-height: calc(100dvh - 150px - env(safe-area-inset-bottom)); }
+  .deck:has(.flip) .flip { flex: 1; display: flex; flex-direction: column; } .deck:has(.flip) .flip-inner { flex: 1; }
+  .deck:has(.flip) .face { min-height: 0; }
+  .deck:has(.opts) .qcard { flex: 1; }
+  .page > .deck:first-child { margin-top: 0; }
+  .page > .deck:first-child > .deckbar:first-child { padding-right: 92px; } /* help + profile sit on the right of this row */
+}
+.deckbar > span:first-child { flex: 1; }
+/* flashcard back: answer first, details below */
+.face.back > .wtitle .word { font-size: 1.9rem; }
+.face.back > .wtitle .gloss { font-size: 1.15rem; color: var(--fg); }
+@media (max-width: 720px) { .face .meta .chip:not(.mine):not(.case), .face .meta .freq { display: none; } }
