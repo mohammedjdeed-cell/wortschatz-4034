@@ -10,7 +10,7 @@ import * as Voice from "./voice.js";
 import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
-import { startTour, tourSeen, welcomeHTML, helpHTML } from "./tour.js";
+import { startTour, tourSeen, markTourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { icon, glyph } from "./icons.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
 
@@ -604,7 +604,7 @@ function openSheet(html, r = 0) {
 }
 function closeSheet() { $("sheet").close(); sheetWord = 0; }
 $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet") || e.target.closest('a[href^="#"]')) closeSheet(); });
-$("sheet").addEventListener("close", () => { sheetWord = 0; });
+$("sheet").addEventListener("close", () => { sheetWord = 0; if (welcomeOpen) { welcomeOpen = false; markTourSeen(); } });
 let tT; function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => (t.hidden = true), 2400); }
 function showTip(e, text) { const t = $("tip"); t.textContent = text; t.hidden = false; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.clientX + 12) + "px"; t.style.top = e.clientY - 34 + "px"; }
 function hideTip() { $("tip").hidden = true; }
@@ -688,7 +688,7 @@ document.addEventListener("click", async (e) => {
   if (t.dataset.exp) { const r = Number(t.dataset.exp); const row = t.closest(".wrow"); const open = !row.classList.contains("open"); row.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); if (open) { openRows.add(r); getSentences([r]); } else openRows.delete(r); return; }
   if (t.dataset.welcome) {
     const w = t.dataset.welcome; closeSheet();
-    if (w === "skip") { try { localStorage.setItem("wz-tour", "1"); } catch {} return; }
+    if (w === "skip") { markTourSeen(); return; }
     St.S.lang = w; St.save(); syncLang(); render(); setTimeout(() => startTour(), 150); return;
   }
   if (Learn.onClick(t, e)) return;
@@ -785,13 +785,22 @@ async function importBackup(file) {
 /* ---------- boot ---------- */
 const local = St.migrate(lsGet(LS)); if (local) St.replaceState(local);
 St.ensureToday(); route(); renderAvatar(); setSync();
-if (!tourSeen()) setTimeout(() => openSheet(welcomeHTML()), 300);
+/* Welcome (language choice → tour) only for someone new. When signed in, wait until the cloud copy is in:
+   a fresh device or a cleared webview (the Windows app clears it on every update) has no local flag yet. */
+let welcomeOpen = false, welcomeChecked = false;
+function maybeWelcome() {
+  if (welcomeChecked) return; welcomeChecked = true;
+  if (tourSeen()) return;
+  setTimeout(() => { if (tourSeen() || $("sheet").open) return; openSheet(welcomeHTML()); welcomeOpen = true; }, 300);
+}
+if (!cloud.enabled) maybeWelcome();
+else setTimeout(maybeWelcome, 6000); // offline or Firebase slow: don't wait forever
 if (cloud.enabled) {
   cloud.init().then(() => {
     cloud.redirectResult().catch((x) => openAccount("in", authMsg(x)));
     cloud.onUser(async (u) => {
       renderAvatar();
-      if (!u) { setSync(); return; }
+      if (!u) { setSync(); if (await cloud.authReady()) return; maybeWelcome(); return; }
       setSync("busy");
       try {
         const remote = St.migrate(await cloud.loadProgress());
@@ -799,6 +808,9 @@ if (cloud.enabled) {
         else if (St.S.start) St.save(); // first sign-in on this device: upload local progress
         setSync("ok");
       } catch (x) { console.warn("load failed", x); setSync("err"); }
+      if (St.S.onboarded || St.S.start) markTourSeen();
+      if (welcomeOpen && tourSeen()) closeSheet(); // the account already knows this learner
+      maybeWelcome();
       cloud.watchProgress((d) => { const x = St.migrate(d); if (x) { St.replaceState(x); lsSet(LS, St.S); if (!flipped) render(); } });
       AI.resetAI(); St.ensureToday(); render();
       if (St.S.start) getSentences([...St.S.today.ranks, ...St.peek(6)]);

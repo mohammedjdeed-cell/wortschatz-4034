@@ -36,6 +36,8 @@ export const cloud = {
   get user() { return user; },
   async init() { await load(); },
   onUser(fn) { userListeners.add(fn); if (F) fn(user); },
+  /** Resolves once Firebase knows whether someone is signed in (the first onUser call may be a premature null). Returns the user. */
+  async authReady() { const f = await load(); if (f?.auth.authStateReady) await f.auth.authStateReady(); return user; },
 
   /** Running inside the Windows app (src-tauri), which injects window.__WZ_DESKTOP = { port }. */
   get desktop() { return typeof window !== "undefined" && !!window.__WZ_DESKTOP; },
