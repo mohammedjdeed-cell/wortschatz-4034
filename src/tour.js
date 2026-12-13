@@ -59,6 +59,7 @@ const visibleEl = (sel) => [...document.querySelectorAll(sel)].find((e) => e.get
 const $ = (id) => document.getElementById(id);
 export function startTour(after) {
   steps = STEPS.filter((s) => !s.when || s.when()); step = 0; onEnd = after || null;
+  markTourSeen(); // remembered as soon as it starts: closing the app mid-tour must not bring it back
   if (!$("tour")) {
     const el = document.createElement("div"); el.id = "tour"; el.className = "tour";
     el.innerHTML = `<div class="tour-hole" id="tourHole"></div><div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-live="polite"></div>`;
@@ -71,7 +72,7 @@ export function startTour(after) {
 }
 function go(a) {
   if (a === "next") step++; else if (a === "prev") step = Math.max(0, step - 1); else step = steps.length;
-  if (step >= steps.length) { $("tour").hidden = true; step = -1; try { localStorage.setItem("wz-tour", "1"); } catch {} onEnd?.(); return; }
+  if (step >= steps.length) { $("tour").hidden = true; step = -1; markTourSeen(); onEnd?.(); return; }
   show();
 }
 function show() {
@@ -103,7 +104,17 @@ function place() {
   let left = Math.min(Math.max(16, r.left + r.width / 2 - cw / 2), innerWidth - cw - 16);
   card.style.cssText = `width:${cw}px;left:${left}px;top:${top}px`;
 }
-export const tourSeen = () => { try { return localStorage.getItem("wz-tour") === "1"; } catch { return true; } };
+/** Welcome + tour run once per learner, not per device or app version: the flag lives in this browser
+ *  (localStorage) and in the synced learning state (S.onboarded), and anyone with progress has clearly started already. */
+const hasProgress = () => !!(St.S.start || St.S.onboarded || Object.keys(St.S.learn || {}).length || Object.keys(St.S.known || {}).length);
+export const tourSeen = () => { try { if (localStorage.getItem("wz-tour") === "1") return true; } catch { return true; } return hasProgress(); };
+export function markTourSeen() {
+  try { localStorage.setItem("wz-tour", "1"); } catch {}
+  if (St.S.onboarded) return;
+  St.S.onboarded = 1;
+  // Only sync when there is real progress: saving a blank state would look newer than the cloud copy on a new device.
+  if (St.S.start) St.save();
+}
 
 /* ---------- welcome: pick the explanation language ---------- */
 export function welcomeHTML() {
