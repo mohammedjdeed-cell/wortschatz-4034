@@ -12,7 +12,7 @@ import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
 import { startTour, tourSeen, markTourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { icon, glyph } from "./icons.js";
-import { esc, keyOf, wordHTML, posLabel, isNoun, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
+import { esc, keyOf, wordHTML, posLabel, isNoun, gender, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
 
 window.__BY = BY;
 const $ = (id) => document.getElementById(id);
@@ -74,23 +74,38 @@ function sentHTML(r, { full = true } = {}) {
   const w = BY.get(r); const s = SENT[r] || St.S.custom?.[r]?.s || w?.s;
   if (s && s.de) {
     const ex = [];
-    if (s.pl) ex.push(`<span>Plural: <b>${esc(s.pl)}</b></span>`);
-    if (s.konj && w.p === "verb") ex.push(`<span>${esc(s.konj)}</span>`);
-    if (s.tip) ex.push(`<span>${esc(s.tip)}</span>`);
-    if (full && s.syn) ex.push(`<span>Synonym: <b>${esc(s.syn)}</b></span>`);
-    if (full && s.ant) ex.push(`<span>Gegenteil: <b>${esc(s.ant)}</b></span>`);
+    if (s.pl) ex.push(`<span class="x x-pl"><i>Plural</i>${plHTML(s.pl)}</span>`);
+    if (s.konj && w.p === "verb") ex.push(`<span class="x x-gram">${esc(s.konj)}</span>`);
+    if (s.tip) ex.push(...tipHTML(s.tip, w));
+    if (full && s.syn) ex.push(`<span class="x x-syn"><i>Synonym</i><b>${esc(s.syn)}</b></span>`);
+    if (full && s.ant) ex.push(`<span class="x x-ant"><i>Gegenteil</i><b>${esc(s.ant)}</b></span>`);
     return (ex.length ? `<div class="extra">${ex.join("")}</div>` : "")
       + `<div class="sent"><span class="de">${esc(s.de)} ${spkBtn(s.de, "sm")}</span>${sTr(s, "s")}</div>`
-      + (s.kde && full ? `<div class="sent"><span class="lbl">Klinik</span><span class="de">${esc(s.kde)} ${spkBtn(s.kde, "sm")}</span>${sTr(s, "k")}</div>` : "");
+      + (s.kde && full ? `<div class="sent klinik"><span class="lbl">Klinik</span><span class="de">${esc(s.kde)} ${spkBtn(s.kde, "sm")}</span>${sTr(s, "k")}</div>` : "");
   }
   if (pending.has(r)) return `<div><div class="skel"></div><div class="skel s2"></div></div>`;
   return "";
 }
+/* Dictionary-style colour coding of the word details: plural, grammar notes, collocations, synonym/antonym. */
+const plHTML = (pl) => { const m = /^(der|die|das)\s+(.+)$/.exec(pl.trim()); return m ? `<b><span class="g-${m[1]}">${m[1]}</span> ${esc(m[2])}</b>` : `<b>${esc(pl)}</b>`; };
+const GRAM = /^(perfekt|präteritum|prät\.|partizip|plural|kein plural|no plural|\+|mit (akk|dat|gen)|akk|dat|gen|kasus|case|trennbar|untrennbar|separable|inseparable|reflexiv|reflexive|(un)?regelmäßig|(ir)?regular|stark|schwach|komparativ|comparative|superlative?|only plural|nur plural|always|uncountable|countable)/i;
+const ENG = /\b(the|used|use|often|usually|means?|formal|informal|colloquial|common|only|is|are|a|of|for|when|not|more|than|with|without|before|after|in front)\b/i;
+function tipHTML(tip, w) {
+  return tip.split(/\s*;\s*/).filter(Boolean).map((t) => {
+    const g = /\b(masculine|feminine|neuter)\b/i.exec(t);
+    if (g && isNoun(w.p)) return `<span class="x x-gram g-${{ masculine: "der", feminine: "die", neuter: "das" }[g[1].toLowerCase()]}">${esc(t)}</span>`;
+    if (GRAM.test(t) || /:/.test(t)) return `<span class="x x-gram">${esc(t)}</span>`;
+    if (ENG.test(t)) return `<span class="x x-note">${esc(t)}</span>`;
+    return `<span class="x x-coll">${esc(t)}</span>`;
+  });
+}
+/** Part-of-speech tag colour: nouns take their article colour, other word classes their own hue. */
+const posCls = (w) => (isNoun(w.p) ? `g-${gender(w.p)}` : `pos-${w.p}`);
 function metaHTML(w) {
-  if (w.pack) return `<div class="meta"><span class="chip mine">${w.pack === "fsp-zahnarzt" ? "FSP Zahnarzt" : "FSP Arzt"}</span><span>${esc(posLabel(w))}</span></div>`;
-  if (w.custom) return `<div class="meta"><span class="chip mine">Eigenes Wort</span><span>${esc(posLabel(w))}</span>${w.topic ? `<span>· ${esc(w.topic)}</span>` : ""}</div>`;
+  if (w.pack) return `<div class="meta"><span class="chip mine">${w.pack === "fsp-zahnarzt" ? "FSP Zahnarzt" : "FSP Arzt"}</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span></div>`;
+  if (w.custom) return `<div class="meta"><span class="chip mine">Eigenes Wort</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span>${w.topic ? `<span>· ${esc(w.topic)}</span>` : ""}</div>`;
   const c = caseOf(w);
-  return `<div class="meta"><span class="chip">#${w.r}</span><span>${esc(posLabel(w))}</span>${c ? `<span class="chip case">+ ${c}</span>` : ""}${freqHTML(w.r)}</div>`;
+  return `<div class="meta"><span class="chip">#${w.r}</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span>${c ? `<span class="chip case">+ ${c}</span>` : ""}${freqHTML(w.r)}</div>`;
 }
 function aiNote() {
   const st = AI.aiState;
