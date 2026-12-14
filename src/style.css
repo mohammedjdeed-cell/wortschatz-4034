@@ -59,6 +59,22 @@
     --good: #5fcf95; --bad: #ff8d9d; --accent: var(--ink); --on-accent: var(--ink-fg);
 }
 
+/* ---------- word-detail colours (dictionary style; der/die/das keep their own) ---------- */
+:root {
+  --c-gram: #0e7490; --c-coll: #6d4fc2; --c-coll-bg: #f1edfb; --c-syn: #1f7a4d; --c-ant: #b4501c;
+  --c-verb: #1f7a4d; --c-adj: #b4501c; --c-adv: #0e7490;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-gram: #67d4e8; --c-coll: #b7a4ff; --c-coll-bg: #221d3a; --c-syn: #6fd3a0; --c-ant: #ff9e6b;
+    --c-verb: #6fd3a0; --c-adj: #ff9e6b; --c-adv: #67d4e8;
+  }
+}
+:root[data-theme="dark"] {
+  --c-gram: #67d4e8; --c-coll: #b7a4ff; --c-coll-bg: #221d3a; --c-syn: #6fd3a0; --c-ant: #ff9e6b;
+  --c-verb: #6fd3a0; --c-adj: #ff9e6b; --c-adv: #67d4e8;
+}
+
 /* ---------- accent colours (Fortschritt → Einstellungen → Akzentfarbe) ---------- */
 :root[data-accent="violett"] { --ink: #5b48c2; --ink-soft: #eeebfb; }
 :root[data-accent="tinte"] { --ink: #18181b; --ink-soft: #efefec; }
@@ -166,6 +182,22 @@ h2 { font-size: 1rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 /* sentences */
 .extra { font-size: 0.84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .extra b { color: var(--fg); font-weight: 550; }
+.extra { align-items: baseline; gap: 4px 12px; }
+.x i { font: 500 0.64rem/1 var(--f-mono); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 6px; }
+.x-pl i { color: var(--faint); }
+.x-gram { color: var(--c-gram); }
+.x-gram.g-der { color: var(--der); } .x-gram.g-die { color: var(--die); } .x-gram.g-das { color: var(--das); }
+.x-coll { color: var(--c-coll); background: var(--c-coll-bg); padding: 1px 8px; border-radius: 999px; font-weight: 500; }
+.x-syn i, .x-syn b { color: var(--c-syn); }
+.x-ant i, .x-ant b { color: var(--c-ant); }
+.x-note { color: var(--muted); font-style: italic; }
+.meta .pos { font-weight: 550; }
+.meta .pos:not([class*="g-"]) { color: var(--muted); }
+.meta .pos.pos-verb, .meta .pos.pos-aux { color: var(--c-verb); }
+.meta .pos.pos-adj { color: var(--c-adj); }
+.meta .pos.pos-adv { color: var(--c-adv); }
+.sent.klinik { border-left-color: var(--ink); }
+.sent.klinik .lbl { color: var(--ink); }
 .sent { display: flex; flex-direction: column; gap: 1px; padding-left: 10px; border-left: 2px solid var(--line-strong); font-size: 0.93rem; }
 .sent .de { color: var(--fg); }
 .sent .lbl { margin-bottom: 1px; }
