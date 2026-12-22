@@ -28,7 +28,7 @@ Ten German words a day from *A Frequency Dictionary of German* (Jones & Tschirne
   - Dot grids for numbers.
   - Colour coding for der, die and das.
   - A frequency meter.
-- German text-to-speech for words and sentences (`src/voice.js`): uses the most natural German voice the device offers (Edge "Natural", Google, Apple "Premium/Enhanced" ranked above compact voices), changeable under Fortschritt → Einstellungen → Stimme, with a tip on how to install better voices.
+- German text-to-speech for words and sentences (`src/voice.js`): uses the most natural German voice the device offers (Edge "Natural", Google, Apple "Premium/Enhanced" ranked above compact voices), changeable under Fortschritt → Einstellungen → Stimme, with a tip on how to install better voices. The first text waits up to 1.5 s for the browser's voice list; if a picked online voice fails or does not start within 6 s, a local voice speaks and a message says so (the choice is kept). Chrome on Android ignores the picked voice: the system setting decides there.
 - **Meine Wörter (own words):**
   - Type your own words (any spelling, with or without article). Each word is matched against the 4034-word dictionary first; the AI fills in the rest.
   - Or ask for a topic ("Körper", "Kardiologie", "Technik") and the AI suggests words at your level. Words already in the dictionary are linked to it rather than duplicated.

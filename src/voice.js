@@ -7,7 +7,8 @@ let voices = [];
 const listeners = new Set();
 function load() {
   if (!canSpeak) return;
-  voices = speechSynthesis.getVoices().filter((v) => /^de([-_]|$)/i.test(v.lang || ""));
+  // Edge 150 sometimes lists "Microsoft undefined Online (Natural)": unusable, it would speak with the system default
+  voices = speechSynthesis.getVoices().filter((v) => /^de([-_]|$)/i.test(v.lang || "") && !/\bundefined\b/.test(v.name));
   listeners.forEach((fn) => fn());
 }
 if (canSpeak) { load(); speechSynthesis.addEventListener?.("voiceschanged", load); }
@@ -30,44 +31,82 @@ export function voiceScore(v) {
 export const naturalLabel = (v) => voiceScore(v) >= 60;
 /** German voices, best first. */
 export function germanVoices() { return [...voices].sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name)); }
-export function chosenVoice() {
-  let id = ""; try { id = localStorage.getItem(LS) || ""; } catch {}
-  const list = germanVoices();
-  return list.find((v) => v.voiceURI === id) || list[0] || null;
+/** Several voices can share one voiceURI (Android names them after the language), so a voice is identified by all three. */
+export const voiceKey = (v) => JSON.stringify([v.voiceURI, v.name, v.lang]);
+function saved() { try { return localStorage.getItem(LS) || ""; } catch { return ""; } }
+function savedVoice() {
+  const id = saved(); if (!id) return null;
+  return voices.find((v) => voiceKey(v) === id) || voices.find((v) => v.voiceURI === id) || null; // plain voiceURI: saved before December 2026
 }
-export function setVoice(uri) { try { if (uri) localStorage.setItem(LS, uri); else localStorage.removeItem(LS); } catch {} }
+/** Name of the picked voice while the browser does not offer it (offline, or its list is not complete yet), else "". */
+export function missingVoice() {
+  const id = saved(); if (!id || savedVoice()) return "";
+  try { return JSON.parse(id)[1] || id; } catch { return id; }
+}
+export const chosenVoice = () => savedVoice() || germanVoices()[0] || null;
+export function setVoice(key) { try { if (key) localStorage.setItem(LS, key); else localStorage.removeItem(LS); } catch {} }
 
-export function say(text, rate = 0.9) {
-  if (!canSpeak || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const v = chosenVoice();
-    u.lang = v?.lang || "de-DE"; if (v) u.voice = v;
-    u.rate = rate; u.pitch = 1;
-    speechSynthesis.speak(u);
-  } catch {}
+/* ---------- speaking ---------- */
+let problem = () => {};
+/** fn(name of the voice that failed, name of the voice used instead) */
+export const onVoiceProblem = (fn) => { problem = fn; };
+let job = 0;      // newest request; events of older ones are ignored
+let current = null; // keep a reference: Chrome can drop an utterance (and its end event) that nobody holds
+let waited = false;
+const START_MS = 6000; // an online voice that has not started by then is not coming
+
+/** Browsers fill the voice list late, online voices last. Speaking before that would use the wrong voice. Waits once per page. */
+function whenListed(go) {
+  if (waited || (voices.length && !missingVoice())) return go();
+  let t = 0;
+  const done = () => { waited = true; listeners.delete(check); clearTimeout(t); go(); };
+  const check = () => { if (voices.length && !missingVoice()) done(); };
+  listeners.add(check); t = setTimeout(done, 1500);
 }
+
+function play(text, rate, pick, onend) {
+  if (!canSpeak || !text) return;
+  const me = ++job;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  speechSynthesis.cancel();
+  const attempt = (v, retries) => {
+    if (me !== job) return;
+    const u = current = new SpeechSynthesisUtterance(text);
+    u.lang = v?.lang || "de-DE"; if (v) try { u.voice = v; } catch {} // the language still picks a German voice
+    u.rate = rate; u.pitch = 1;
+    let over = false, timer = 0;
+    const live = () => me === job && !over;
+    const failed = () => {
+      if (!live()) return;
+      over = true; clearTimeout(timer); speechSynthesis.cancel();
+      if (retries > 0) return void setTimeout(attempt, 250, v, retries - 1);
+      const local = v && v.localService === false ? germanVoices().find((x) => x.localService !== false) : null;
+      if (local) { problem(v.name, local.name); setTimeout(attempt, 60, local, 0); } else { current = null; onend?.(); }
+    };
+    u.onstart = () => clearTimeout(timer);
+    u.onend = () => { if (!live()) return; over = true; clearTimeout(timer); current = null; onend?.(); };
+    u.onerror = (e) => {
+      if (!live()) return;
+      if (/^(canceled|interrupted|not-allowed)$/.test(e.error)) { over = true; clearTimeout(timer); current = null; return; }
+      failed();
+    };
+    if (v?.localService === false) timer = setTimeout(() => { retries = 0; failed(); }, START_MS);
+    try { speechSynthesis.speak(u); } catch { failed(); }
+  };
+  const go = () => whenListed(() => attempt(pick(), 1));
+  if (busy) setTimeout(go, 60); else go(); // speak() right after cancel() of a running text can be swallowed
+}
+export const say = (text, rate = 0.9) => play(text, rate, chosenVoice);
 
 /* ---------- a patient's voice (spoken simulation) ---------- */
 const FEMALE = /katja|seraphina|amala|elke|gisela|klarissa|louisa|maja|tanja|hedda|anna|petra|helena|marlene|vicki|female|weiblich|frau/i;
 const MALE = /conrad|killian|florian|bernd|christoph|kasper|klaus|ralf|stefan|jonas|markus|yannick|viktor|hans|daniel|\bmale|männlich/i;
-/** Best voice of that sex, unless it would sound clearly worse than the learner's own voice. */
+/** The learner's own voice, unless it is clearly of the other sex and an equally natural one of the right sex exists. */
 export function voiceFor(sex) {
-  const own = chosenVoice(); const want = sex === "m" ? MALE : FEMALE;
-  if (own && want.test(own.name)) return own;
+  const own = chosenVoice(); const [want, other] = sex === "m" ? [MALE, FEMALE] : [FEMALE, MALE];
+  if (own && (want.test(own.name) || (naturalLabel(own) && !other.test(own.name)))) return own;
   const v = germanVoices().find((x) => want.test(x.name));
   return v && (naturalLabel(v) || !own || !naturalLabel(own)) ? v : own;
 }
-let speaking = null; // keep a reference: Chrome can drop an utterance (and its end event) that nobody holds
-export function sayAs(sex, text, { rate = 1, onend } = {}) {
-  if (!canSpeak || !text) return;
-  try {
-    speechSynthesis.cancel();
-    const u = speaking = new SpeechSynthesisUtterance(text); const v = voiceFor(sex);
-    u.lang = v?.lang || "de-DE"; if (v) u.voice = v; u.rate = rate;
-    u.onend = () => { if (speaking === u) { speaking = null; onend?.(); } };
-    speechSynthesis.speak(u);
-  } catch {}
-}
-export function hush() { speaking = null; if (canSpeak) try { speechSynthesis.cancel(); } catch {} }
+export const sayAs = (sex, text, { rate = 1, onend } = {}) => play(text, rate, () => voiceFor(sex), onend);
+export function hush() { job++; current = null; if (canSpeak) try { speechSynthesis.cancel(); } catch {} }

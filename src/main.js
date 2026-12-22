@@ -53,20 +53,26 @@ const speak = (t) => Voice.say(t, rate);
 const SAMPLE = "Guten Tag. Seit wann haben Sie diese Beschwerden?";
 function voiceRow() {
   if (!Voice.canSpeak) return "";
-  const list = Voice.germanVoices(); const cur = Voice.chosenVoice();
-  if (!list.length) return `<li class="stack"><div class="lab"><b>Stimme</b><span>Auf diesem Gerät ist keine deutsche Stimme installiert. ${voiceTip()}</span></div></li>`;
+  const list = Voice.germanVoices(); const cur = Voice.chosenVoice(); const gone = Voice.missingVoice();
+  if (!list.length) return `<li class="stack" id="voiceRow"><div class="lab"><b>Stimme</b><span>Auf diesem Gerät ist keine deutsche Stimme installiert. ${voiceTip()}</span></div></li>`;
   const good = list.some(Voice.naturalLabel);
-  return `<li class="stack"><div class="lab"><b>Stimme</b><span>Natürliche Stimmen stehen oben (★).${good ? "" : " " + voiceTip()}</span></div>
-    <div class="row"><select id="voiceSel" class="input fill">${list.map((v) => `<option value="${esc(v.voiceURI)}" ${v === cur ? "selected" : ""}>${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div></li>`;
+  const info = [good ? "Natürliche Stimmen stehen oben (★)." : "Hier gibt es nur einfache Computerstimmen.", gone ? `„${esc(gone)}“ ist gerade nicht verfügbar, deshalb spricht „${esc(cur.name)}“.` : "", good && !isAndroid() ? "" : voiceTip()];
+  return `<li class="stack" id="voiceRow"><div class="lab"><b>Stimme</b><span>${info.filter(Boolean).join(" ")}</span></div>
+    <div class="row"><select id="voiceSel" class="input fill" aria-label="Stimme">${gone ? `<option value="" selected disabled>${esc(gone)} (nicht verfügbar)</option>` : ""}${list.map((v) => `<option value="${esc(Voice.voiceKey(v))}" ${!gone && v === cur ? "selected" : ""}>${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div></li>`;
 }
+const isAndroid = () => /Android/i.test(navigator.userAgent);
 function voiceTip() {
   const ua = navigator.userAgent;
-  if (/Android/i.test(ua)) return "Tipp: Android-Einstellungen → Text-in-Sprache → bevorzugte Engine „Google“ → Deutsch (Deutschland) → Stimme mit hoher Qualität herunterladen.";
+  // Chrome on Android hands only the language to the system, never the picked voice (Chromium tts_android.cc)
+  if (isAndroid()) return "Auf Android bestimmt das System, welche Stimme spricht: Android-Einstellungen → Text-in-Sprache → bevorzugte Engine „Google“ → Deutsch (Deutschland) → natürliche Stimme wählen und herunterladen.";
   if (/iPhone|iPad|Mac/i.test(ua)) return "Tipp: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine „Premium“- oder „Erweitert“-Stimme laden.";
-  if (/Windows/i.test(ua) && !/Edg\//.test(ua)) return "Tipp: In Microsoft Edge gibt es sehr natürliche Stimmen (Katja, Conrad, Seraphina).";
+  if (/Windows/i.test(ua) && (cloud.desktop || !/Edg\//.test(ua))) return "Tipp: Öffne die Seite in Microsoft Edge, dort gibt es sehr natürliche Stimmen (Katja, Conrad, Seraphina).";
   return "";
 }
-Voice.onVoices(() => { if (view === "einstellungen" && $("voiceSel") === null && Voice.germanVoices().length) renderStand(); });
+// The browser adds online voices late: refresh only this row, and not while the list is open.
+Voice.onVoices(() => { const row = $("voiceRow"); if (row && document.activeElement?.id !== "voiceSel") row.outerHTML = voiceRow(); });
+let voiceTold = "";
+Voice.onVoiceProblem((bad, used) => { if (voiceTold !== bad) { voiceTold = bad; toast(`„${bad}“ antwortet nicht, es spricht „${used}“`); } });
 const SPK = icon("volume-2");
 const spkBtn = (text, cls = "") => (Voice.canSpeak ? `<button class="icon-btn ${cls}" data-say="${esc(text)}" aria-label="Vorlesen" title="Vorlesen">${SPK}</button>` : "");
 
@@ -710,7 +716,7 @@ document.addEventListener("change", (e) => {
     toast(on ? `„${BY.get(r).w}“ als bekannt markiert – wird später einmal geprüft` : `„${BY.get(r).w}“ wieder im Karteikasten`);
   }
   if (e.target.id === "importFile") importBackup(e.target.files[0]);
-  if (e.target.id === "voiceSel") { Voice.setVoice(e.target.value); speak(SAMPLE); }
+  if (e.target.id === "voiceSel") { Voice.setVoice(e.target.value); voiceTold = ""; const lab = $("voiceRow"); if (lab) { lab.outerHTML = voiceRow(); $("voiceSel").focus(); } speak(SAMPLE); }
   if (e.target.id === "pushHour") { push.hour = Number(e.target.value); cloud.pushHour(push.hour).then(() => { toast(`Erinnerung um ${push.hour} Uhr`); drawPush(); }).catch(() => toast("Nicht gespeichert – Verbindung?")); }
   if (e.target.dataset?.pi && mine.preview) { mine.preview[Number(e.target.dataset.pi)].checked = e.target.checked; renderPreview(); }
 });
