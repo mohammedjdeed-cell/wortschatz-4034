@@ -30,14 +30,14 @@ async function load() {
   return F;
 }
 
-let saveT = null, lastSaved = 0, profileOn = null; // profileOn: last written leaderboard visibility (null = unknown)
+let profileOn = null; // profileOn: last written leaderboard visibility (null = unknown)
 export const cloud = {
   enabled,
   get user() { return user; },
   async init() { await load(); },
   onUser(fn) { userListeners.add(fn); if (F) fn(user); },
   /** Resolves once Firebase knows whether someone is signed in (the first onUser call may be a premature null). Returns the user. */
-  async authReady() { const f = await load(); if (f?.auth.authStateReady) await f.auth.authStateReady(); return user; },
+  async authReady() { const f = await load(); if (!f) return null; await f.auth.authStateReady(); return f.auth.currentUser; },
 
   /** Running inside the Windows app (src-tauri), which injects window.__WZ_DESKTOP = { port }. */
   get desktop() { return typeof window !== "undefined" && !!window.__WZ_DESKTOP; },
@@ -80,41 +80,34 @@ export const cloud = {
   async signOut() { const { auth, fa } = await load(); if (unwatch) { unwatch(); unwatch = null; } await fa.signOut(auth); },
   async idToken() { if (!user) return ""; try { return await user.getIdToken(); } catch { return ""; } },
 
-  async loadProgress() {
-    if (!user) return null; const { db, fs } = F;
-    const snap = await fs.getDoc(fs.doc(db, "users", user.uid));
-    return snap.exists() ? snap.data() : null;
+  /** Atomic read-modify-write of the progress document: fn(remote | null) returns the new copy, or null to leave it. */
+  async progressTx(uid, fn) {
+    const { db, fs } = F; const ref = fs.doc(db, "users", uid); let saved = null;
+    await fs.runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref); const next = fn(snap.exists() ? snap.data() : null);
+      saved = next && JSON.parse(JSON.stringify(next)); if (saved) tx.set(ref, saved);
+    });
+    if (saved) this.saveProfile(saved); // not awaited: the progress itself is safe
   },
   /** live updates from other devices */
   watchProgress(cb) {
     if (!user) return; const { db, fs } = F; if (unwatch) unwatch();
-    unwatch = fs.onSnapshot(fs.doc(db, "users", user.uid), (snap) => {
-      if (!snap.exists() || snap.metadata.hasPendingWrites) return;
-      const d = snap.data(); if ((d.updated || 0) > lastSaved) cb(d);
-    });
+    unwatch = fs.onSnapshot(fs.doc(db, "users", user.uid), (snap) => { if (snap.exists() && !snap.metadata.hasPendingWrites && !snap.metadata.fromCache) cb(snap.data()); /* the offline cache may be older than what we merged */ });
   },
-  saveProgress(S, onState) {
-    if (!user || !F) return; clearTimeout(saveT); onState?.("busy");
-    saveT = setTimeout(async () => {
-      const { db, fs } = F;
-      try {
-        lastSaved = S.updated || Date.now();
-        await fs.setDoc(fs.doc(db, "users", user.uid), JSON.parse(JSON.stringify(S)));
-        // Leaderboard is opt-in: only visible learners have a public profile card.
-        try {
-          const ref = fs.doc(db, "profiles", user.uid);
-          if (S.board?.visible) {
-            await fs.setDoc(ref, {
-              name: (S.board.name || user.displayName || (user.email || "Lernende:r").split("@")[0]).slice(0, 40),
-              photo: (user.photoURL || "").slice(0, 500), known: Object.keys(S.known).length, learning: Object.keys(S.learn).length,
-              streak: S.streak?.n || 0, xp: S.xp || 0, visible: true, updated: fs.serverTimestamp(),
-            });
-            profileOn = true;
-          } else if (profileOn !== false) { await fs.deleteDoc(ref); profileOn = false; }
-        } catch (e) { console.warn("profile save failed (are the latest firestore.rules published?)", e); }
-        onState?.("ok");
-      } catch (e) { console.warn("save failed", e); onState?.("err"); }
-    }, 800);
+  /** Leaderboard is opt-in: only visible learners have a public profile card. */
+  async saveProfile(S) {
+    if (!user || !F) return; const { db, fs } = F;
+    try {
+      const ref = fs.doc(db, "profiles", user.uid);
+      if (S.board?.visible) {
+        await fs.setDoc(ref, {
+          name: (S.board.name || user.displayName || (user.email || "Lernende:r").split("@")[0]).slice(0, 40),
+          photo: (user.photoURL || "").slice(0, 500), known: Object.keys(S.known).length, learning: Object.keys(S.learn).length,
+          streak: S.streak?.n || 0, xp: S.xp || 0, visible: true, updated: fs.serverTimestamp(),
+        });
+        profileOn = true;
+      } else if (profileOn !== false) { await fs.deleteDoc(ref); profileOn = false; }
+    } catch (e) { console.warn("profile save failed (are the latest firestore.rules published?)", e); }
   },
   /** Visible learners sorted by XP (filtered by one equality field, so no composite index is needed). */
   async leaderboard() {

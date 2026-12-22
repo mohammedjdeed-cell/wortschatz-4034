@@ -42,6 +42,8 @@ export function renderPatient(arg = "") {
   const c = patientById(arg);
   if (!c) return renderList();
   if (!ss || ss.case !== c.id) return renderIntro(c);
+  // Progress from another device or a new day redraws the current view: don't take the cursor away while someone is writing.
+  if (shown === c.id && $(ss.phase === "doc" ? "simForm" : ss.phase === "talk" ? "simText" : "")) return;
   shown = c.id; startClock();
   if (ss.phase === "doc") return renderDoc(c);
   if (ss.phase === "result") return renderResult(c);

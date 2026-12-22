@@ -86,7 +86,8 @@ export async function getCustomSentences(ids) {
     const items = await aiCall("words", { words: q });
     need.forEach((id, i) => {
       const o = items.find((x) => x.q === q[i]) || items[i];
-      if (o && o.de) { const c = S.custom[id]; c.s = Object.fromEntries(["emoji", "pl", "de", "en", "ar_s", "kde", "ken", "ar_k", "tip", "syn", "ant", "konj"].map((k) => [k, String(o[k] || "")])); if (!c.ar && o.ar) c.ar = o.ar; }
+      const c = St.S.custom?.[id]; // read again: a sync may have replaced the state meanwhile
+      if (o && o.de && c) { c.s = Object.fromEntries(["emoji", "pl", "de", "en", "ar_s", "kde", "ken", "ar_k", "tip", "syn", "ant", "konj"].map((k) => [k, String(o[k] || "")])); if (!c.ar && o.ar) c.ar = o.ar; }
     });
     St.registerCustom(); St.save();
   } catch (e) { if (e.message === "auth") aiState = "auth"; }

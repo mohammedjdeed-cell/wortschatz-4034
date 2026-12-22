@@ -67,6 +67,9 @@ for (const [name, opts] of [["phone", { viewport: { width: 390, height: 844 }, i
   await page.click('[data-sim="end"]'); await page.click('[data-sim="endYes"]');
   await page.click('[data-sim="review"]'); assert.ok(await page.isVisible("#simForm"), "empty form is not sent");
   await page.fill('[data-doc="grund"]', "Blinddarmentzündung"); await page.fill('[data-doc="anamnese"]', "Die Patientin hat seit gestern Schmerz links."); await shot(`${name}-5-bogen`);
+  if (name === "laptop") { // a redraw from outside (sync, new day) must not replace the field being written in
+    const kept = await page.evaluate(() => { const el = document.querySelector('[data-doc="anamnese"]'); document.querySelector("[data-lang=en]").click(); return el.isConnected && el === document.activeElement; }); assert.ok(kept, "cursor lost on redraw");
+  }
   // one review fails: only that one is asked again
   st.failNext = "reviewDoc"; await page.click('[data-sim="review"]'); await page.waitForSelector(".note"); await page.click('[data-sim="review"]'); await page.waitForSelector(".simres");
   assert.deepEqual(st.calls.filter((c) => c.mode !== "patient").map((c) => c.mode).sort(), ["reviewDoc", "reviewDoc", "reviewTalk"]);

@@ -4,6 +4,7 @@ import { BY, WORDS, MAXR, LEVELS, INTERVAL, today, addDays, customWords } from "
 import { SENT, pending, getSentences, onAI, aiCall } from "./ai.js";
 import * as AI from "./ai.js";
 import { cloud } from "./cloud.js";
+import { createSync } from "./sync.js";
 import * as Learn from "./learn.js";
 import * as Saetze from "./saetze.js";
 import * as Patient from "./patient.js";
@@ -18,7 +19,7 @@ import { esc, keyOf, wordHTML, posLabel, isNoun, gender, tile, freqHTML, caseOf,
 window.__BY = BY;
 const $ = (id) => document.getElementById(id);
 const main = $("main");
-const LS = "wz4034";
+const LS = "wz4034", LS_BASE = "wz4034-base"; // progress on this device, and the last cloud copy it has seen
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -29,7 +30,15 @@ let dict = { q: "", pos: "all", st: "all", limit: 120, view: "dict" };
 let mine = { text: "", topic: "", n: 20, busy: "", err: "", preview: null };
 
 /* ---------- persistence ---------- */
-St.onChange((S) => { lsSet(LS, S); cloud.saveProgress(S, setSync); renderBadge(); });
+const sync = createSync({
+  get: () => St.S, persist: () => lsSet(LS, St.S),
+  apply: (S) => { St.replaceState(S); lsSet(LS, St.S); if (!flipped) render(); },
+  store: { load: () => lsGet(LS_BASE), save: (x) => lsSet(LS_BASE, x) },
+  tx: (uid, fn) => cloud.progressTx(uid, (remote) => fn(St.migrate(remote))),
+  onState: (s) => setSync(s),
+});
+addEventListener("online", () => { if (sync.dirty()) sync.run(); });
+St.onChange((S) => { lsSet(LS, S); sync.changed(); renderBadge(); });
 function setSync(s) {
   const el = $("sync");
   if (!cloud.enabled || !cloud.user) { el.hidden = true; return; }
@@ -760,13 +769,18 @@ document.addEventListener("click", async (e) => {
     case "closeSheet": closeSheet(); break;
     case "google": t.disabled = true; if (cloud.desktop) toast("Google-Anmeldung im Browser – danach geht es hier automatisch weiter"); try { await cloud.signInGoogle(); closeSheet(); } catch (x) { console.warn(x); openAccount("in", authMsg(x)); } break;
     case "forgot": { const em = document.querySelector('#authForm [name="email"]')?.value; if (!em) { openAccount("in", "Bitte zuerst deine E-Mail-Adresse eintragen."); break; } try { await cloud.resetPassword(em); toast("E-Mail zum Zurücksetzen verschickt"); } catch (x) { openAccount("in", authMsg(x)); } break; }
-    case "signout": await cloud.pushForget(); push = { loaded: false, on: false, hour: 18, busy: false, err: "" }; await cloud.signOut(); closeSheet(); St.replaceState(St.fresh()); lsSet(LS, St.S); toast("Abgemeldet"); render(); break;
+    case "signout": case "signoutForce":
+      t.disabled = true;
+      if (t.dataset.act === "signout" && !(await sync.flush())) {
+        openSheet(`<h2>Noch nicht gespeichert</h2><p class="muted m0">Deine letzten Antworten sind noch nicht in deinem Konto. Prüfe die Internetverbindung und versuche es erneut. Wenn du dich trotzdem abmeldest, gehen sie verloren.</p><div class="row end"><button class="btn danger" data-act="signoutForce">Trotzdem abmelden</button><button class="btn primary" data-act="signout">Erneut versuchen</button></div>`); break;
+      }
+      sync.stop(); await cloud.pushForget(); push = { loaded: false, on: false, hour: 18, busy: false, err: "" }; await cloud.signOut(); closeSheet(); St.replaceState(St.fresh()); lsSet(LS, St.S); toast("Abgemeldet"); render(); break;
     case "voiceTest": speak(SAMPLE); break;
     case "export": exportBackup(); break;
     case "tourStart": closeSheet(); startTour(); break;
     case "help": openSheet(helpHTML(view)); break;
     case "reset": $("resetBox").innerHTML = `<span class="small">Wirklich alles löschen?</span><button class="btn danger" data-act="resetYes">Ja, löschen</button><button class="btn ghost" data-act="resetNo">Abbrechen</button>`; break;
-    case "resetYes": { const g = St.S.goal; St.replaceState(St.fresh()); St.S.goal = g; St.save(); location.hash = "heute"; render(); break; }
+    case "resetYes": { const g = St.S.goal, rev = St.S.rev; St.replaceState({ ...St.fresh(), rev }); St.S.goal = g; St.save(); location.hash = "heute"; render(); break; }
     case "resetNo": render(); break;
   }
 });
@@ -795,13 +809,17 @@ function exportBackup() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wortschatz-4034-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function importBackup(file) {
-  try { const x = St.migrate(JSON.parse(await file.text())); if (!x) throw 0; St.replaceState(x); St.save(); toast("Sicherung wiederhergestellt"); render(); }
+  try { const x = St.migrate(JSON.parse(await file.text())); if (!x) throw 0; St.replaceState({ ...x, rev: St.S.rev }); St.save(); toast("Sicherung wiederhergestellt"); render(); }
   catch { toast("Diese Datei ist keine gültige Sicherung"); }
 }
 
 /* ---------- boot ---------- */
 const local = St.migrate(lsGet(LS)); if (local) St.replaceState(local);
-St.ensureToday(); route(); renderAvatar(); setSync();
+// The day's new words wait for the cloud copy: added to an old copy they would repeat words already learned on another device.
+let dayReady = !cloud.enabled;
+function startDay() { dayReady = true; return St.ensureToday(); }
+if (dayReady) St.ensureToday(); else setTimeout(() => { if (!dayReady && startDay()) render(); }, 6000); // offline or Firebase slow
+route(); renderAvatar(); setSync();
 /* Welcome (language choice → tour) only for someone new. When signed in, wait until the cloud copy is in:
    a fresh device or a cleared webview (the Windows app clears it on every update) has no local flag yet. */
 let welcomeOpen = false, welcomeChecked = false;
@@ -817,21 +835,16 @@ if (cloud.enabled) {
     cloud.redirectResult().catch((x) => openAccount("in", authMsg(x)));
     cloud.onUser(async (u) => {
       renderAvatar();
-      if (!u) { setSync(); if (await cloud.authReady()) return; maybeWelcome(); return; }
-      setSync("busy");
-      try {
-        const remote = St.migrate(await cloud.loadProgress());
-        if (remote && (remote.updated || 0) >= (St.S.updated || 0)) { St.replaceState(remote); lsSet(LS, St.S); }
-        else if (St.S.start) St.save(); // first sign-in on this device: upload local progress
-        setSync("ok");
-      } catch (x) { console.warn("load failed", x); setSync("err"); }
+      if (!u) { sync.pause(); setSync(); if (await cloud.authReady()) return; if (startDay()) render(); maybeWelcome(); return; }
+      await sync.start(u.uid);
+      if (cloud.user?.uid !== u.uid) return; // signed out meanwhile
       if (St.S.onboarded || St.S.start) markTourSeen();
       if (welcomeOpen && tourSeen()) closeSheet(); // the account already knows this learner
       maybeWelcome();
-      cloud.watchProgress((d) => { const x = St.migrate(d); if (x) { St.replaceState(x); lsSet(LS, St.S); if (!flipped) render(); } });
-      AI.resetAI(); St.ensureToday(); render();
+      cloud.watchProgress((d) => sync.remote(St.migrate(d)));
+      AI.resetAI(); startDay(); render();
       if (St.S.start) getSentences([...St.S.today.ranks, ...St.peek(6)]);
     });
-  }).catch((e) => { console.warn("Firebase init failed", e); });
+  }).catch((e) => { console.warn("Firebase init failed", e); if (startDay()) render(); });
 }
-setInterval(() => { if (St.ensureToday()) render(); }, 60_000);
+setInterval(() => { if (dayReady && St.ensureToday()) render(); }, 60_000);
