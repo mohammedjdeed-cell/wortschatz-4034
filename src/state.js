@@ -24,7 +24,7 @@ export const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); r
 
 export const fresh = () => ({
   v: 2, start: 0, cursor: 1, goal: 10, known: {}, learn: {}, today: { date: "", ranks: [] },
-  hist: {}, streak: { n: 0, last: "" }, xp: 0, updated: 0,
+  hist: {}, streak: { n: 0, last: "" }, xp: 0, updated: 0, rev: 0, // rev: cloud revision this copy is based on (sync.js)
   lang: "en", custom: {}, nextCustom: CUSTOM_BASE,
   path: { mode: "freq", theme: "" }, themes: {},
   board: { visible: false, name: "" }, // leaderboard opt-in + display name
