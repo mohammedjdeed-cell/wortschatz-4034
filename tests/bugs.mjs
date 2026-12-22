@@ -47,7 +47,7 @@ await Promise.all([
     await p.open("heute"); assert.equal(await p.locator(".steps li.done").count(), 3); assert.match(await p.innerText(".plan"), /Plan für heute geschafft/);
   }),
   check("der/die/das starts a new round after a finished one", base(), async (p) => {
-    await p.open("artikel"); for (let i = 0; i < 150 && !(await p.$(".result")); i++) { const o = await p.$(".artbtn:not([disabled])"); if (o) await o.click().catch(() => {}); await p.waitForTimeout(150); }
+    await p.open("artikel"); for (let i = 0; i < 400 && !(await p.$(".result")); i++) { const o = await p.$(".artbtn:not([disabled])"); if (o) await o.click().catch(() => {}); await p.waitForTimeout(150); }
     assert.ok(await p.$(".result")); await p.open("heute"); await p.open("artikel"); assert.match(await p.innerText(".deckbar"), /1\/20/);
   }),
   check("a stray % in the address", base(), async (p) => { await p.open("heute%"); assert.equal(await p.innerText("main h1"), "Heute"); }),

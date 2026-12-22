@@ -7,6 +7,7 @@ import { cloud } from "./cloud.js";
 import { createSync } from "./sync.js";
 import * as Learn from "./learn.js";
 import * as Saetze from "./saetze.js";
+import * as Patient from "./patient.js";
 import * as Voice from "./voice.js";
 import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
@@ -647,16 +648,17 @@ document.addEventListener("pointerout", (e) => { if (e.target.closest?.("[data-t
 
 Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, toast, sentHTML, openWord });
 Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
+Patient.initPatient({ isAr, spkBtn, toast, rate: () => rate });
 Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
 
 /* ---------- routing / render ---------- */
-const TAB_OF = { einstellungen: "stand", thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
+const TAB_OF = { einstellungen: "stand", thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", patient: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
 const VIEWS = {
   heute: () => renderHeute(), karten: () => renderKarten(), woerter: () => renderWoerter(), stand: () => renderStand(), einstellungen: () => renderSettings(),
   themen: () => Learn.renderThemen(), thema: () => Learn.renderThema(viewArg), lektion: () => Learn.renderLektion(viewArg), ueben: () => Learn.renderUeben(),
   schreiben: () => Learn.renderSchreiben(), quiz: () => Learn.renderQuiz(), artikel: () => Learn.renderArtikel(),
   "desktop-login": () => renderDeskLogin(viewArg), atlas: () => Atlas.renderAtlas(viewArg),
-  erklaer: () => Learn.renderErklaer(), duell: () => Learn.renderDuell(viewArg), saetze: () => Saetze.renderSaetze(viewArg),
+  erklaer: () => Learn.renderErklaer(), duell: () => Learn.renderDuell(viewArg), saetze: () => Saetze.renderSaetze(viewArg), patient: () => Patient.renderPatient(viewArg),
 };
 let viewArg = "", lastRoute = "";
 function render() {
@@ -685,7 +687,7 @@ function route() {
   let hash = (location.hash || "#heute").slice(1); try { hash = decodeURIComponent(hash); } catch {} // a stray % in the link
   const [h, arg = ""] = hash.split("/");
   const v = VIEWS[h] ? h : "heute";
-  if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
+  if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); Patient.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
   render();
   if (view === "karten") getSentences(St.dueDeck().slice(0, 8));
   if (view === "heute" && St.S.start) getSentences([...St.S.today.ranks, ...St.peek(4)]);
@@ -711,7 +713,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("input", (e) => {
   if (e.target.id === "q") { dict.q = e.target.value; dict.limit = 120; renderWoerter(true); }
   if (e.target.id === "mineText") mine.text = e.target.value;
-  Learn.onInput(e); Saetze.onInput(e);
+  Learn.onInput(e); Saetze.onInput(e); Patient.onInput(e);
   if (e.target.id === "mineTopic") mine.topic = e.target.value;
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "mineTopic") { e.preventDefault(); mineTopic(); } });
@@ -727,7 +729,7 @@ document.addEventListener("click", async (e) => {
     St.S.lang = w; St.save(); syncLang(); render(); setTimeout(() => startTour(), 150); return;
   }
   if (Learn.onClick(t, e)) return;
-  if (Saetze.onClick(t) || Atlas.onClick(t)) return;
+  if (Patient.onClick(t) || Saetze.onClick(t) || Atlas.onClick(t)) return;
   if (t.dataset.start) {
     const r = Number(t.dataset.start); const first = !St.S.start; St.setStart(r);
     if (first) { render(); getSentences([...St.S.today.ranks, ...St.peek(6)]); } else { toast(`Neue Wörter ab Rang ${r}`); render(); }
@@ -805,7 +807,7 @@ document.addEventListener("keydown", (e) => {
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !$("sheet").open)) {
     e.preventDefault(); dict.view = "dict"; if (view !== "woerter") location.hash = "woerter"; setTimeout(() => { const q = $("q"); q?.focus(); q?.select(); }, 60); return;
   }
-  if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Atlas.onKey(e, view)) return;
+  if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Patient.onKey(e, view) || Atlas.onKey(e, view)) return;
   if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if ((e.key === " " || e.key === "Enter") && e.target.closest?.("a, button")) return; // the focused button or link does its own job
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }

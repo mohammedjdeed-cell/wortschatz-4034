@@ -48,3 +48,26 @@ export function say(text, rate = 0.9) {
     speechSynthesis.speak(u);
   } catch {}
 }
+
+/* ---------- a patient's voice (spoken simulation) ---------- */
+const FEMALE = /katja|seraphina|amala|elke|gisela|klarissa|louisa|maja|tanja|hedda|anna|petra|helena|marlene|vicki|female|weiblich|frau/i;
+const MALE = /conrad|killian|florian|bernd|christoph|kasper|klaus|ralf|stefan|jonas|markus|yannick|viktor|hans|daniel|\bmale|männlich/i;
+/** Best voice of that sex, unless it would sound clearly worse than the learner's own voice. */
+export function voiceFor(sex) {
+  const own = chosenVoice(); const want = sex === "m" ? MALE : FEMALE;
+  if (own && want.test(own.name)) return own;
+  const v = germanVoices().find((x) => want.test(x.name));
+  return v && (naturalLabel(v) || !own || !naturalLabel(own)) ? v : own;
+}
+let speaking = null; // keep a reference: Chrome can drop an utterance (and its end event) that nobody holds
+export function sayAs(sex, text, { rate = 1, onend } = {}) {
+  if (!canSpeak || !text) return;
+  try {
+    speechSynthesis.cancel();
+    const u = speaking = new SpeechSynthesisUtterance(text); const v = voiceFor(sex);
+    u.lang = v?.lang || "de-DE"; if (v) u.voice = v; u.rate = rate;
+    u.onend = () => { if (speaking === u) { speaking = null; onend?.(); } };
+    speechSynthesis.speak(u);
+  } catch {}
+}
+export function hush() { speaking = null; if (canSpeak) try { speechSynthesis.cancel(); } catch {} }
