@@ -12,6 +12,7 @@ import * as Voice from "./voice.js";
 import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
+import * as Recheck from "./recheck.js";
 import { startTour, tourSeen, markTourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { icon, glyph } from "./icons.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, gender, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
@@ -112,7 +113,7 @@ function tipHTML(tip, w) {
 /** Part-of-speech tag colour: nouns take their article colour, other word classes their own hue. */
 const posCls = (w) => (isNoun(w.p) ? `g-${gender(w.p)}` : `pos-${w.p}`);
 function metaHTML(w) {
-  if (w.pack) return `<div class="meta"><span class="chip mine">${w.pack === "fsp-zahnarzt" ? "FSP Zahnarzt" : "FSP Arzt"}</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span></div>`;
+  if (w.pack) return `<div class="meta"><span class="chip mine">${{ "fsp-arzt": "FSP Arzt", "fsp-zahnarzt": "FSP Zahnarzt" }[w.pack] || "Alltag"}</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span></div>`;
   if (w.custom) return `<div class="meta"><span class="chip mine">Eigenes Wort</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span>${w.topic ? `<span>· ${esc(w.topic)}</span>` : ""}</div>`;
   const c = caseOf(w);
   return `<div class="meta"><span class="chip">#${w.r}</span><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span>${c ? `<span class="chip case">+ ${c}</span>` : ""}${freqHTML(w.r)}</div>`;
@@ -126,7 +127,7 @@ function aiNote() {
   return "";
 }
 function levelsHTML() {
-  return `<div class="levels">${LEVELS.map(([r, l]) => `<button class="level" data-start="${r}" aria-pressed="${St.S.start === r}"><b>${l}</b><span>${{ 1: "Wörter 1–399", 400: "Wörter 400–899", 900: "Wörter 900–1599", 1600: "Wörter 1600–2499", 2500: "Wörter 2500–4034" }[r]}</span></button>`).join("")}</div>`;
+  return `<div class="levels">${LEVELS.map(([r, l]) => `<button class="level" data-start="${r}" aria-pressed="${St.S.start === r}"><b>${l}</b><span>ab Wort ${r.toLocaleString("de-DE")}</span></button>`).join("")}</div><p class="small muted">Dein jetziges Deutschniveau. Alle ${MAXR.toLocaleString("de-DE")} Wörter zusammen entsprechen etwa dem Wortschatz für B2; für C1 rechnet die Forschung mit rund 5.000 Wörtern.</p>`;
 }
 
 /* ---------- Heute ---------- */
@@ -145,7 +146,9 @@ function planHTML() {
     lesson ? { done: false, icon: "book-open", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
       : { done: false, icon: "zap", title: "Schnell-Quiz", sub: "10 gemischte Fragen", href: "#quiz", btn: "Quiz" },
   ];
-  const next = steps.find((x, k) => k > 0 && !x.done) || steps[2];
+  const chk = St.toCheck().length;
+  if (chk) steps.splice(2, 0, { done: false, icon: "circle-check", title: chk === 1 ? "1 bekanntes Wort prüfen" : `${chk} bekannte Wörter prüfen`, sub: "Sitzt „Kenne ich“ wirklich?", href: "#pruefen", btn: "Prüfen" });
+  const next = steps.find((x, k) => k > 0 && !x.done) || steps.at(-1);
   const pct = s.todayTotal ? s.todayDone / s.todayTotal : 1;
   return `<section class="panel plan" aria-label="Dein Plan für heute">
     <div class="planhead"><div class="ringwrap">${ring(pct, `${Math.round(pct * 100)}%`)}</div>
@@ -640,14 +643,15 @@ Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, toast, sentHTML, openWord });
 Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
 Patient.initPatient({ isAr, spkBtn, toast, rate: () => rate });
 Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
+Recheck.initRecheck({ gloss, isAr, spkBtn, speak, sentHTML });
 
 /* ---------- routing / render ---------- */
-const TAB_OF = { einstellungen: "stand", thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", patient: "ueben", karten: "ueben", schreiben: "ueben", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
+const TAB_OF = { einstellungen: "stand", thema: "themen", lektion: "themen", atlas: "themen", saetze: "ueben", patient: "ueben", karten: "ueben", schreiben: "ueben", pruefen: "heute", quiz: "ueben", artikel: "ueben", erklaer: "ueben", duell: "ueben" };
 const VIEWS = {
   heute: () => renderHeute(), karten: () => renderKarten(), woerter: () => renderWoerter(), stand: () => renderStand(), einstellungen: () => renderSettings(),
   themen: () => Learn.renderThemen(), thema: () => Learn.renderThema(viewArg), lektion: () => Learn.renderLektion(viewArg), ueben: () => Learn.renderUeben(),
   schreiben: () => Learn.renderSchreiben(), quiz: () => Learn.renderQuiz(), artikel: () => Learn.renderArtikel(),
-  "desktop-login": () => renderDeskLogin(viewArg), atlas: () => Atlas.renderAtlas(viewArg),
+  "desktop-login": () => renderDeskLogin(viewArg), pruefen: () => Recheck.renderRecheck(), atlas: () => Atlas.renderAtlas(viewArg),
   erklaer: () => Learn.renderErklaer(), duell: () => Learn.renderDuell(viewArg), saetze: () => Saetze.renderSaetze(viewArg), patient: () => Patient.renderPatient(viewArg),
 };
 let viewArg = "", lastRoute = "";
@@ -676,7 +680,7 @@ document.addEventListener("click", (e) => { const a = e.target.closest('a[href="
 function route() {
   const [h, arg = ""] = decodeURIComponent((location.hash || "#heute").slice(1)).split("/");
   const v = VIEWS[h] ? h : "heute";
-  if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); Patient.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
+  if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); Patient.leave(); Recheck.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
   render();
   if (view === "karten") getSentences(St.dueDeck().slice(0, 8));
   if (view === "heute" && St.S.start) getSentences([...St.S.today.ranks, ...St.peek(4)]);
@@ -692,7 +696,7 @@ document.addEventListener("change", (e) => {
     if (on) St.markKnown(r); else St.unmarkKnown(r);
     row.outerHTML = wordRow(r); attachPhotos(document.querySelector(`.wrow[data-r="${r}"]`));
     const plan = main.querySelector(".plan"); if (plan) plan.outerHTML = planHTML();
-    toast(on ? `„${BY.get(r).w}“ als bekannt markiert – bleibt in deiner Liste` : `„${BY.get(r).w}“ wieder im Karteikasten`);
+    toast(on ? `„${BY.get(r).w}“ als bekannt markiert – wird später einmal geprüft` : `„${BY.get(r).w}“ wieder im Karteikasten`);
   }
   if (e.target.id === "importFile") importBackup(e.target.files[0]);
   if (e.target.id === "voiceSel") { Voice.setVoice(e.target.value); speak(SAMPLE); }
@@ -718,7 +722,7 @@ document.addEventListener("click", async (e) => {
     St.S.lang = w; St.save(); syncLang(); render(); setTimeout(() => startTour(), 150); return;
   }
   if (Learn.onClick(t, e)) return;
-  if (Patient.onClick(t) || Saetze.onClick(t) || Atlas.onClick(t)) return;
+  if (Patient.onClick(t) || Saetze.onClick(t) || Atlas.onClick(t) || Recheck.onClick(t)) return;
   if (t.dataset.start) {
     const r = Number(t.dataset.start); const first = !St.S.start; St.setStart(r);
     if (first) { render(); getSentences([...St.S.today.ranks, ...St.peek(6)]); } else { toast(`Neue Wörter ab Rang ${r}`); render(); }
@@ -788,7 +792,7 @@ $("accountBtn").addEventListener("click", () => openAccount());
 $("helpBtn").addEventListener("click", () => openSheet(helpHTML(view)));
 document.addEventListener("submit", (e) => {
   if (e.target.id === "boardName") { e.preventDefault(); const n = String(new FormData(e.target).get("n") || "").trim().slice(0, 40); if (!n) return toast("Bitte einen Namen eingeben"); St.S.board = { ...(St.S.board || {}), name: n }; St.save(); toast("Name gespeichert"); setTimeout(loadBoard, 1500); return; }
-  if (!Saetze.onSubmit(e)) Learn.onSubmit(e);
+  if (!Saetze.onSubmit(e) && !Recheck.onSubmit(e)) Learn.onSubmit(e);
 });
 document.addEventListener("keydown", (e) => {
   // Ctrl/⌘+K (or "/" outside text fields): search the dictionary from anywhere
@@ -796,7 +800,7 @@ document.addEventListener("keydown", (e) => {
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !$("sheet").open)) {
     e.preventDefault(); dict.view = "dict"; if (view !== "woerter") location.hash = "woerter"; setTimeout(() => { const q = $("q"); q?.focus(); q?.select(); }, 60); return;
   }
-  if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Patient.onKey(e, view) || Atlas.onKey(e, view)) return;
+  if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Patient.onKey(e, view) || Atlas.onKey(e, view) || Recheck.onKey(e, view)) return;
   if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }
   else if (flipped && e.key === "ArrowLeft") doAnswer(1);

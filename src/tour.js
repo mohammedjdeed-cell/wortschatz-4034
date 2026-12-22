@@ -25,8 +25,8 @@ const STEPS = [
     "Heute – today's new words. Themen – lessons by topic and the FSP packs. Üben – practice and games. Wörter – dictionary and your own words. Fortschritt – statistics and settings.",
     "Heute: كلمات اليوم الجديدة. Themen: دروس حسب الموضوع وحزم امتحان FSP. Üben: التمارين والألعاب. Wörter: القاموس وكلماتك الخاصة. Fortschritt: الإحصائيات والإعدادات.") },
   { view: "heute", sel: ".levels", when: () => !St.S.start, t: T("Choose your start level", "اختر مستوى البداية"), b: T(
-    "A1 starts with the most common word; B1 skips the first 899, C1 the first 2,499. You pick one right after this tour – and can change it later under Fortschritt.",
-    "A1 يبدأ من أكثر كلمة شيوعًا؛ B1 يتخطى أول 899 كلمة، وC1 أول 2499 كلمة. تختار مستواك بعد انتهاء الجولة مباشرة – ويمكنك تغييره لاحقًا من قسم Fortschritt.") },
+    "Pick your present level: A1 starts with the most common word, B1 at word 900, C1 at word 2,500. The start is set low on purpose, so gaps show up. You pick one right after this tour – and can change it later under Fortschritt.",
+    "اختر مستواك الحالي: A1 يبدأ من أكثر كلمة شيوعًا، وB1 من الكلمة 900، وC1 من الكلمة 2500. البداية منخفضة عمدًا لتظهر الثغرات. تختار مستواك بعد انتهاء الجولة مباشرة – ويمكنك تغييره لاحقًا من قسم Fortschritt.") },
   { view: "heute", sel: "#stats", when: () => !!St.S.start, t: T("Your day at a glance", "يومك في لمحة"), b: T(
     "Heute: words done today out of your goal. Fällig: cards due for review. Serie: days in a row. Am Lernen: words in your card box. Bekannt: words you already know.",
     "Heute: ما أنجزته اليوم من هدفك. Fällig: البطاقات المستحقة للمراجعة. Serie: عدد الأيام المتتالية. Am Lernen: الكلمات في صندوق البطاقات. Bekannt: الكلمات التي تعرفها.") },
@@ -128,7 +128,7 @@ export function welcomeHTML() {
 const HELP = {
   heute: { t: T("Heute – today's words", "Heute – كلمات اليوم"), items: [
     ["Wo möchtest du anfangen? (A1–C1)", T("Choose where in the frequency list you start. Only needed once.", "اختر من أين تبدأ في قائمة الكلمات حسب الشيوع. مرة واحدة فقط.")],
-    ["Kenne ich", T("You already know the word: it is marked ‘Bekannt’ and stays in today's list – no replacement, your day keeps its size. Want more words? ‘+ N Wörter’.", "تعرف الكلمة: تُعلَّم ‹Bekannt› وتبقى في قائمة اليوم دون استبدال، فيبقى عدد كلمات يومك كما هو. تريد كلمات أكثر؟ اضغط ‹+ N Wörter›.")],
+    ["Kenne ich", T("You already know the word: it is marked ‘Bekannt’ and stays in today's list – no replacement, your day keeps its size. On a later day the app checks it once; if you miss it, it goes to your cards. Want more words? ‘+ N Wörter’.", "تعرف الكلمة: تُعلَّم ‹Bekannt› وتبقى في قائمة اليوم دون استبدال، فيبقى عدد كلمات يومك كما هو. تريد كلمات أكثر؟ اضغط ‹+ N Wörter›.")],
     ["🔊", T("Reads the word or sentence aloud (German voice of your device). Speed under Fortschritt → Sprechtempo.", "ينطق الكلمة أو الجملة بصوت ألماني من جهازك. يمكن تغيير السرعة من Fortschritt → Sprechtempo.")],
     ["+ 10 Wörter", T("Ten more new words for today.", "عشر كلمات جديدة إضافية لليوم.")],
     ["Üben · N", T("Opens the flashcards that are due now (N).", "يفتح البطاقات المستحقة الآن (N).")],

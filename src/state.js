@@ -9,6 +9,7 @@ export const INTERVAL = [0, 1, 2, 4, 8, 16, 32];
 export const BY = new Map(RAW.map((w) => [w[0], { r: w[0], w: w[1], p: w[2], e: w[3], ar: AR[w[0]] || "" }]));
 export const WORDS = [...BY.values()];
 export const CUSTOM_BASE = 100001; // ids of the learner's own words start here
+// Where a learner of each level starts: well below the vocabulary their level needs (BANDS in themes.js), so gaps get noticed.
 export const LEVELS = [
   [1, "A1", "Anfang", "from word #1"],
   [400, "A2", "ab Rang 400", "skip the first 399"],
@@ -149,7 +150,22 @@ export function memory(r) {
 }
 /** Quiz results per word: after two right answers the quizzes ask the word as typed recall. */
 export function quizMark(r, ok) { const L = S.learn[r]; if (!L) return; L.qc = ok ? Math.min((L.qc || 0) + 1, 9) : Math.max(0, (L.qc || 0) - 1); }
-export function retire(r) { delete S.learn[r]; S.known[r] = 1; bump(1); save(); }
+export function retire(r) { delete S.learn[r]; S.known[r] = 1; (S.today.kn ||= []).push(r); bump(1); save(); }
+
+/* ---------- "Kenne ich" is a claim: S.known[r] = 1 until a later check confirms it (2) ---------- */
+export const CHECKS = 5; // known words to check per day
+const mix = (r, seed) => { let h = 2166136261; for (const c of r + seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+/** Known words to check now, at most `max`. Words ticked today wait until another day; the order is stable within a day. */
+export function toCheck(max = CHECKS - (S.today.chk?.length || 0)) {
+  const seed = today(); const skip = new Set([...S.today.ranks, ...(S.today.kn || []), ...(S.today.chk || [])]);
+  return max <= 0 ? [] : Object.keys(S.known).map(Number).filter((r) => S.known[r] === 1 && BY.has(r) && !skip.has(r)).sort((a, b) => mix(a, seed) - mix(b, seed)).slice(0, max);
+}
+/** Result of a check: "ok" = confirmed, "learn" = back to the card box, "later" = stays known but unconfirmed. */
+export function checked(r, result) {
+  if (result === "ok") S.known[r] = 2;
+  if (result === "learn") { delete S.known[r]; addLearn([r]); }
+  (S.today.chk ||= []).push(r); bump(1); save();
+}
 
 // activity: reviews per day, streak, XP
 function bump(xp) {

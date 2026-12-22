@@ -47,7 +47,7 @@
 | `firestore.rules` | `users/{uid}` owner only. `profiles/{uid}` read by signed-in users, write/delete by owner. `sentences/{rank}` public read, create-once by signed-in users. `duels/{code}` get by code, host/guest field-scoped updates |
 | `src/style.css` | "Ink on paper" editorial design; the last block ("Focused-app layer") holds the native-app shell, grouped lists and icon tiles. Colour only for der (blue) / die (red) / das (ochre). Dark mode via tokens. No gradients or glow (the owner disliked the earlier neon look) |
 
-**Data files (`src/data/`):** `words.json` (4034 entries, ranks renumbered by position: the source had 41 duplicate ranks), `ar.json` (Arabic gloss for every rank), `cat.json` (theme id per rank), `emoji.json`, `packs.json` (FSP Arzt: 144 words / 12 lessons; FSP Zahnarzt: 120 / 10; words are `{r}` when in the dictionary, otherwise full objects).
+**Data files (`src/data/`):** `words.json` (4034 entries, ranks renumbered by position: the source had 41 duplicate ranks), `ar.json` (Arabic gloss for every rank), `cat.json` (theme id per rank), `emoji.json`, `packs.json` (FSP Arzt: 144 words / 12 lessons; FSP Zahnarzt: 120 / 10; Alltag in Deutschland: 84 / 7; words are `{r}` when in the dictionary, otherwise full objects).
 
 **Id ranges:**
 

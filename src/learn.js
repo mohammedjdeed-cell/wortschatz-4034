@@ -14,7 +14,10 @@ import { esc, wordHTML, tile, keyOf, isNoun, gender, posLabel, attachPhotos, say
 let H; // UI helpers from main.js: gloss, trW, isAr, spkBtn, speak, toast, openAccount, sentHTML, openWord
 export function initLearn(h) { H = h; }
 const main = mainEl;
-const levelOf = () => (BANDS.find((b) => (St.S.start || 1) >= b.from && (St.S.start || 1) <= b.to) || BANDS[0]).id;
+const startOf = () => St.S.start || 1;
+const levelIdx = () => St.LEVELS.findLastIndex(([r]) => r <= startOf());
+/** The level the learner chose for themselves (not the vocabulary band of a word: that is bandOf). */
+const levelOf = () => St.LEVELS[levelIdx()][1];
 
 let timers = [], unsub = null;
 /** Called by the router whenever the view changes: stop timers and live listeners. */
@@ -44,18 +47,20 @@ export function pathChip() {
   return `<a class="pathchip" href="#themen" title="Lernweg ändern"><span class="muted">Lernweg:</span> ${esc(pathLabel())}</a>`;
 }
 function themeCard(t) {
-  const p = themeProgress(t.id); const inBand = t.kind === "pack" || t.kind === "user" ? 0 : themeRanks(t.id).filter((r) => bandOf(r) === levelOf()).length;
+  const p = themeProgress(t.id); const ahead = t.kind === "pack" || t.kind === "user" ? 0 : themeRanks(t.id).filter((r) => r >= startOf()).length;
   const active = St.S.path?.mode === "theme" && St.S.path.theme === t.id;
   return `<a class="theme${active ? " active" : ""}" href="#thema/${t.id}"><span class="temo">${glyph(t.emoji)}</span><span class="tbody"><b>${esc(t.name)}</b><span class="muted small">${esc(t.desc)}</span>
-    <span class="meter"><i style="width:${(p.seen / Math.max(1, p.total)) * 100}%"></i></span><span class="tmeta">${p.seen}/${p.total} Wörter · ${t.kind === "pack" || t.kind === "user" ? `${unitsOf(t.id).length} Lektionen` : `${inBand} auf ${levelOf()}`}</span></span>${active ? '<span class="badge dict">Lernweg</span>' : ""}</a>`;
+    <span class="meter"><i style="width:${(p.seen / Math.max(1, p.total)) * 100}%"></i></span><span class="tmeta">${p.seen}/${p.total} Wörter · ${t.kind === "pack" || t.kind === "user" ? `${unitsOf(t.id).length} Lektionen` : `${ahead} ab deinem Start`}</span></span>${active ? '<span class="badge dict">Lernweg</span>' : ""}</a>`;
 }
 export function renderThemen() {
   const lvl = levelOf();
-  const rec = ["medizin", "koerper", ...THEMES.map((t) => t.id).filter((id) => !["medizin", "koerper", "basis"].includes(id)).sort((a, b) => themeRanks(b).filter((r) => bandOf(r) === lvl).length - themeRanks(a).filter((r) => bandOf(r) === lvl).length).slice(0, 1)];
+  const mine = new Set(levelPool()); const levelRanks = (id) => themeRanks(id).filter((r) => mine.has(r));
+  const rec = ["medizin", "koerper", ...THEMES.map((t) => t.id).filter((id) => !["medizin", "koerper", "basis"].includes(id)).sort((a, b) => levelRanks(b).length - levelRanks(a).length).slice(0, 1)];
   main().innerHTML = `<div class="page-head"><div><h1>Themen</h1></div></div>
   <div class="panel pad pathbox"><div><span class="muted small">Dein Lernweg</span><b class="pathname">${esc(pathLabel())}</b></div>
     ${St.S.path?.mode === "theme" ? `<button class="btn" data-path="freq">Nach Häufigkeit lernen</button>` : `<span class="small muted">Wähle unten ein Thema</span>`}</div>
-  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small h-sub">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">${icon("heart-pulse")}</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
+  <div class="section"><h2>Prüfungsvorbereitung <span class="muted small h-sub">Fachsprachprüfung Düsseldorf</span></h2><div class="themes">${PACKS.filter((p) => p.id.startsWith("fsp")).map(themeCard).join("")}<a class="theme" href="#atlas"><span class="temo">${icon("heart-pulse")}</span><span class="tbody"><b>FSP Begriffe-Atlas</b><span class="muted small">Patientenwort → Laienbegriff → Fachbegriff → Arztbrief, nach Körperregion</span><span class="meter"><i style="width:${(Object.keys(St.S.atlas || {}).length / ATLAS_TERMS.length) * 100}%"></i></span><span class="tmeta">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length} gelernt · ${ATLAS_REGIONS.length} Regionen</span></span></a></div></div>
+  <div class="section"><h2>Leben in Deutschland <span class="muted small h-sub">Alltagswörter, die in der Häufigkeitsliste fehlen</span></h2><div class="themes">${PACKS.filter((p) => !p.id.startsWith("fsp")).map(themeCard).join("")}</div></div>
   <div class="section"><h2>Eigene Themen</h2>
     <details class="panel aibuild"${aiTheme.request || aiTheme.busy || aiTheme.draft || aiTheme.err ? " open" : ""}><summary>${icon("sparkles")}<span class="fill"><b>Thema mit KI erstellen</b><span class="small muted">Beschreiben, was du lernen willst</span></span>${icon("chevron-right", "chev")}</summary><div class="stack aibody"><p class="muted small m0">Die KI baut daraus ein Thema mit Lektionen. Wörter, die schon im Wörterbuch stehen, werden verknüpft.</p>
       <textarea id="aiThemeReq" rows="2" maxlength="160" placeholder="z. B. Fach Zahnarzt Düsseldorf – Prothetik · Kardiologie-Station · Arztbrief Innere Medizin">${esc(aiTheme.request)}</textarea>
@@ -68,16 +73,16 @@ export function renderThemen() {
 export function renderThema(id) {
   const t = getTheme(id); if (!t) { location.hash = "themen"; return; }
   if (t.kind !== "base") return renderCourse(t);
-  const units = unitsOf(id); const lvl = levelOf(); const active = St.S.path?.mode === "theme" && St.S.path.theme === id;
+  const units = unitsOf(id); const lvl = bandOf(startOf()); const active = St.S.path?.mode === "theme" && St.S.path.theme === id;
   const bands = BANDS.filter((b) => units.some((u) => u.band === b.id));
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
   <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p></div>
     <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${id}">Als Lernweg wählen</button>`}<button class="btn tonal" data-quiz-theme="${id}">Quiz zum Thema</button></div></div>
-  ${bands.map((b) => `<div class="section${b.id === lvl ? " curband" : ""}"><h2>${b.id} ${b.id === lvl ? '<span class="badge dict">Dein Niveau</span>' : ""}</h2><ul class="units">${units.filter((u) => u.band === b.id).map((u) => unitRow(u)).join("")}</ul></div>`).join("")}`;
-  markNextUnit();
+  ${bands.map((b) => `<div class="section${b.id === lvl ? " curband" : ""}"><h2>Wörter ${b.from}–${b.to} <span class="muted small h-sub">Wortschatz etwa ${b.id}</span> ${b.id === lvl ? '<span class="badge dict">Dein Startpunkt</span>' : ""}</h2><ul class="units">${units.filter((u) => u.band === b.id).map((u) => unitRow(u)).join("")}</ul></div>`).join("")}`;
+  markNextUnit(units.find((u) => u.ranks.at(-1) >= startOf() && unitStatus(u).state !== "done")?.id);
 }
 /** Only the next lesson to learn gets the filled button; the others stay tonal (one primary action per screen). */
-function markNextUnit() { const b = main().querySelector(".curband [data-unit]") || main().querySelector(".units [data-unit]"); b?.classList.replace("tonal", "primary"); }
+function markNextUnit(id = "") { const b = main().querySelector(`[data-unit="${id}"]`) || main().querySelector(".units [data-unit]"); b?.classList.replace("tonal", "primary"); }
 function unitRow(u) {
   const s = unitStatus(u);
   const preview = u.ranks.slice(0, 6).map((r) => { const w = BY.get(r); return isNoun(w.p) ? `<span class="g-${gender(w.p)}">${esc(keyOf(w))}</span>` : esc(keyOf(w)); }).join(", ");
@@ -90,7 +95,7 @@ function unitRow(u) {
 function renderCourse(t) {
   const units = unitsOf(t.id); const active = St.S.path?.mode === "theme" && St.S.path.theme === t.id;
   main().innerHTML = `<a class="back" href="#themen">← Themen</a>
-  <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(t.id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p>${t.kind === "pack" ? `<p class="small muted">Wortschatz zur Vorbereitung, nach Prüfungsteilen geordnet – keine offizielle Liste der Kammer.</p>` : t.request ? `<p class="small muted">Anfrage: „${esc(t.request)}“</p>` : ""}</div>
+  <div class="page-head"><div><h1>${esc(t.name)}</h1><p>${themeRanks(t.id).length} Wörter in ${units.length} Lektionen · ${esc(t.desc)}</p>${t.id.startsWith("fsp") ? `<p class="small muted">Wortschatz zur Vorbereitung, nach Prüfungsteilen geordnet – keine offizielle Liste der Kammer.</p>` : t.request ? `<p class="small muted">Anfrage: „${esc(t.request)}“</p>` : ""}</div>
     <div class="row">${active ? `<span class="badge dict">Dein Lernweg</span>` : `<button class="btn" data-path="theme" data-theme-id="${t.id}">Als Lernweg wählen</button>`}<button class="btn tonal" data-quiz-theme="${t.id}">Quiz</button>${t.kind === "user" ? `<button class="btn ghost danger" data-act="aiThemeDel" data-theme-id="${t.id}">Löschen</button>` : ""}</div></div>
   <ul class="units">${units.map((u) => unitRow(u)).join("")}</ul>`;
   markNextUnit();
@@ -126,7 +131,7 @@ export function learnedPool() {
   return [...new Set(rs)];
 }
 function levelPool() {
-  const b = BANDS.find((x) => x.id === levelOf()); return WORDS.filter((w) => w.r >= b.from && w.r <= b.to).map((w) => w.r);
+  const to = St.LEVELS[levelIdx() + 1]?.[0] || St.MAXR + 1; return WORDS.filter((w) => w.r >= startOf() && w.r < to).map((w) => w.r);
 }
 
 /* ================= QUIZ ENGINE (solo quiz, lessons, duel) ================= */
