@@ -28,6 +28,7 @@ export const fresh = () => ({
   lang: "en", custom: {}, nextCustom: CUSTOM_BASE,
   path: { mode: "freq", theme: "" }, themes: {},
   board: { visible: false, name: "" }, // leaderboard opt-in + display name
+  sim: {}, // patient simulation: one small entry per finished case, keyed by its time (merges per key across devices)
   used: {}, pats: {}, atlas: {}, // atlas: FSP Begriffe-Atlas terms marked "gelernt" // Sätze: points per word for using it in a sentence (2 = can use it), practised sentence patterns // where new daily words come from: frequency order or one theme
 });
 

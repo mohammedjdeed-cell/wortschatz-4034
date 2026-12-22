@@ -152,6 +152,13 @@ const HELP = {
     ["Erklär’s!", T("Two teams, one phone: explain the word in German without saying it; your team guesses before the time runs out.", "فريقان وهاتف واحد: اشرح الكلمة بالألمانية دون أن تذكرها، ويخمّن فريقك قبل انتهاء الوقت.")],
     ["Wort-Duell", T("Create a duel, share the link or 6-letter code. Both answer the same 10 questions; the score updates live. Needs an account.", "أنشئ مبارزة وشارك الرابط أو الرمز المكوّن من 6 أحرف. يجيب الطرفان عن الأسئلة العشرة نفسها وتتحدث النتيجة مباشرة. يتطلب حسابًا.")],
   ] },
+  patient: { t: T("Patientengespräch – spoken simulation", "Patientengespräch – محاكاة محادثة مع مريض"), items: [
+    ["Sprechen / Senden", T("Tap ‘Sprechen’, ask your question aloud, then ‘Senden’. After the answer the microphone switches on again. You can correct the text before sending, or type.", "اضغط ‹Sprechen› واطرح سؤالك بصوت مسموع ثم ‹Senden›. بعد الإجابة يعمل الميكروفون من جديد. يمكنك تصحيح النص قبل الإرسال أو الكتابة.")],
+    ["Mitlesen", T("Answers are only spoken at first, as in the exam. The eye shows the text of one answer, ‘Mitlesen’ shows all.", "الإجابات مسموعة فقط في البداية كما في الامتحان. رمز العين يُظهر نص إجابة واحدة، و‹Mitlesen› يُظهر الكل.")],
+    ["Zur Dokumentation", T("Ends the conversation and opens the Anamnesebogen. You no longer see the conversation, so take notes on paper.", "ينهي المحادثة ويفتح نموذج السيرة المرضية. لن ترى المحادثة بعدها، فدوّن ملاحظاتك على ورقة.")],
+    ["Korrektur", T("Mistakes with the rule, questions you missed, technical terms, and a corrected version of your text. The level is an AI estimate, not an exam result.", "الأخطاء مع القاعدة، والأسئلة التي نسيتها، والمصطلحات الطبية، ونسخة مصحّحة من نصك. المستوى تقدير من الذكاء الاصطناعي وليس نتيجة امتحان.")],
+    ["Windows + H", T("If speech recognition does not work in the Windows app: click the text field and press Windows + H to dictate, or open the page in Edge.", "إذا لم يعمل التعرف على الكلام في تطبيق ويندوز: انقر حقل النص واضغط Windows + H للإملاء، أو افتح الصفحة في Edge.")],
+  ] },
   karten: { t: T("Karteikarten – flashcards", "Karteikarten – البطاقات"), items: [
     ["DE → EN / EN → DE / Bild → DE", T("Direction of the question: German first, translation first, or picture first.", "اتجاه السؤال: الألمانية أولًا، أو الترجمة أولًا، أو الصورة أولًا.")],
     ["Karte / Leertaste", T("Tap the card (or press Space) to see the answer.", "اضغط على البطاقة (أو مفتاح المسافة) لرؤية الإجابة.")],

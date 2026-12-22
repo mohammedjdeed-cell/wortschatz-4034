@@ -111,6 +111,7 @@ export function renderUeben() {
     ${card("#saetze", "🧱", "Sätze", "Satzbau, Kasus, eigene Sätze")}
   </div></div>
   <div class="section"><h2>Prüfung <span class="h-sub">Fachsprachprüfung</span></h2><div class="modes">
+    ${card("#patient", "mic", "Patientengespräch", "Anamnese sprechen, aufschreiben, Korrektur")}
     ${card("#atlas", "🫀", "FSP Begriffe-Atlas", "Laien- und Fachbegriffe", `<span class="badge">${Object.keys(St.S.atlas || {}).length}/${ATLAS_TERMS.length}</span>`)}
     ${card("#thema/fsp-arzt", "🩺", "FSP Arzt · Düsseldorf", "Lektionen nach Prüfungsteil")}
   </div></div>

@@ -925,3 +925,37 @@ html { -webkit-tap-highlight-color: transparent; }
 .face.back > .wtitle .word { font-size: 1.9rem; }
 .face.back > .wtitle .gloss { font-size: 1.15rem; color: var(--fg); }
 @media (max-width: 720px) { .face .meta .chip:not(.mine):not(.case), .face .meta .freq { display: none; } }
+
+/* ---------- Patientengespräch (src/patient.js) ---------- */
+.simintro h2 { margin: 0; } .simintro ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: var(--s3); }
+.simopts { min-height: 44px; }
+.chat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.chat li { position: relative; max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.45; overflow-wrap: anywhere; }
+.chat .me { align-self: flex-end; background: var(--ink-soft); border-bottom-right-radius: 6px; }
+.chat .pt { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; display: flex; align-items: center; gap: 8px; }
+.chat .hintline { align-self: center; margin: auto; text-align: center; color: var(--muted); }
+.chat.full { margin-top: var(--s3); }
+.simtools { display: inline-flex; flex: none; gap: 2px; margin-right: -6px; }
+@media (pointer: coarse) { .simtools .icon-btn { width: var(--tap); height: var(--tap); margin: -8px 0; } }
+.simnote { margin: 0; }
+.simbar { display: flex; flex-direction: column; gap: 8px; position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 8px 0; box-shadow: 0 -10px 12px -10px var(--bg); }
+.simbar textarea { background: var(--surface); resize: none; }
+.simbtns { display: flex; gap: 8px; } .simbtns .btn { flex: 1; min-width: 0; padding: 0 12px; }
+.btn.rec { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+.btn.rec svg.i { animation: recpulse 1.4s ease-in-out infinite; }
+@keyframes recpulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .btn.rec svg.i { animation: none; } }
+#simClock { flex: none; } #simClock.over { color: var(--bad); }
+.simdoc textarea { background: var(--bg); }
+.simres h3 { margin: var(--s2) 0 0; font-size: 0.95rem; }
+.simres .errlist { gap: 8px; } .simres .errlist .en, .simres .errlist .tr { display: block; font-size: 0.85rem; color: var(--muted); }
+.simlevel { font-size: 0.82rem; font-weight: 600; }
+.simlevel.good, .simtopics .good svg { color: var(--good); } .simlevel.mid, .simtopics .mid svg { color: var(--learn); } .simlevel.bad, .simtopics .bad svg { color: var(--bad); }
+.simtopics { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--s5); }
+.simtopics li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.simtopics svg.i { width: 18px; height: 18px; flex: none; } .simtopics .small { color: var(--muted); }
+.simclean dt { font-weight: 600; margin-top: var(--s3); } .simclean dd { margin: 2px 0 0; white-space: pre-line; }
+.simres summary { cursor: pointer; font-weight: 550; min-height: 32px; display: list-item; }
+@media (min-width: 640px) { .simtopics { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 721px) { .simdeck { min-height: calc(100dvh - 96px); } }
+@media (max-width: 720px) { .simbar { bottom: calc(68px + env(safe-area-inset-bottom)); } }
