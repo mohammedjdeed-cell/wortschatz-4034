@@ -151,7 +151,7 @@ export function onClick(t) {
   }
   if (d.atlOpt !== undefined && quiz && quiz.sel === null) {
     const q = quiz.qs[quiz.i]; quiz.sel = Number(d.atlOpt); const ok = q.opts[quiz.sel].id === q.t.id;
-    quiz.res.push(ok ? 1 : 0); announce(ok ? "Richtig" : `Falsch. Richtig: ${q.t[q.key]}`); if (ok) { (St.S.atlas ||= {})[q.t.id] = 1; St.logPractice(1); } else St.save();
+    quiz.res.push(ok ? 1 : 0); announce(ok ? "Richtig" : `Falsch. Richtig: ${q.t[q.key]}`); if (ok) { (St.S.atlas ||= {})[q.t.id] = 2; /* 1 = ticked by the learner, 2 = answered right */ St.logPractice(1); } else St.save();
     H.speak(q.t[q.key]); renderQuiz(quiz.region); return true;
   }
   if (d.atlNext && quiz) { quiz.i++; quiz.sel = null; renderQuiz(quiz.region); return true; }

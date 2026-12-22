@@ -29,11 +29,12 @@ export const THEMES = [
   { id: "basis", name: "Kleine Wörter", emoji: "🧩", desc: "Artikel, Pronomen, Präpositionen" },
 ];
 export const THEME = Object.fromEntries(THEMES.map((t) => [t.id, t]));
+// Vocabulary size per level after Tschirner: about 2000 words = A2, 3000 = B1, 5000 = C1 (A1 and B2 interpolated).
+// The dictionary ends at 4034, so it reaches roughly B2. The learner's own level is a separate thing: LEVELS in state.js.
 export const BANDS = [
-  { id: "A1", from: 1, to: 399 }, { id: "A2", from: 400, to: 899 }, { id: "B1", from: 900, to: 1599 },
-  { id: "B2", from: 1600, to: 2499 }, { id: "C1", from: 2500, to: 4034 },
+  { id: "A1", from: 1, to: 1000 }, { id: "A2", from: 1001, to: 2000 }, { id: "B1", from: 2001, to: 3000 }, { id: "B2", from: 3001, to: 4034 },
 ];
-export const bandOf = (r) => (BANDS.find((b) => r >= b.from && r <= b.to) || BANDS[4]).id;
+export const bandOf = (r) => (BANDS.find((b) => r >= b.from && r <= b.to) || BANDS.at(-1)).id;
 /* ---------- exam packs (FSP) and the learner's own AI themes ---------- */
 export const PACK_BASE = 200001; // ids of pack words that are not in the 4034 list (stable: assigned in file order)
 export const PACK_WORDS = new Map();
