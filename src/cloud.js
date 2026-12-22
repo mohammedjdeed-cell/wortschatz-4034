@@ -1,4 +1,5 @@
 // Firebase (Auth + Firestore) wrapper. Loaded lazily; the app works fully offline/local without it.
+import { pack, readRecord, PACKED } from "./pack.js";
 const cfg = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   // Serve the sign-in handler from the app's own domain (Vercel proxies /__/auth/* to Firebase).
@@ -16,9 +17,12 @@ let user = null;
 let unwatch = null;
 const userListeners = new Set();
 
-async function load() {
-  if (!enabled) return null;
-  if (F) return F;
+let loading = null; // one start only, however many callers are waiting
+function load() {
+  if (!enabled) return Promise.resolve(null);
+  return (loading ||= start().catch((e) => { loading = null; throw e; }));
+}
+async function start() {
   const [{ initializeApp }, fa, fs] = await Promise.all([import("firebase/app"), import("firebase/auth"), import("firebase/firestore")]);
   const app = initializeApp(cfg);
   const auth = fa.getAuth(app);
@@ -84,15 +88,15 @@ export const cloud = {
   async progressTx(uid, fn) {
     const { db, fs } = F; const ref = fs.doc(db, "users", uid); let saved = null;
     await fs.runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref); const next = fn(snap.exists() ? snap.data() : null);
-      saved = next && JSON.parse(JSON.stringify(next)); if (saved) tx.set(ref, saved);
+      const snap = await tx.get(ref); saved = fn(snap.exists() ? await readRecord(snap.data()) : null);
+      if (saved) tx.set(ref, { v: PACKED, rev: saved.rev, updated: saved.updated || 0, z: fs.Bytes.fromUint8Array(await pack(saved)) });
     });
     if (saved) this.saveProfile(saved); // not awaited: the progress itself is safe
   },
   /** live updates from other devices */
   watchProgress(cb) {
     if (!user) return; const { db, fs } = F; if (unwatch) unwatch();
-    unwatch = fs.onSnapshot(fs.doc(db, "users", user.uid), (snap) => { if (snap.exists() && !snap.metadata.hasPendingWrites && !snap.metadata.fromCache) cb(snap.data()); /* the offline cache may be older than what we merged */ });
+    unwatch = fs.onSnapshot(fs.doc(db, "users", user.uid), (snap) => { if (snap.exists() && !snap.metadata.hasPendingWrites && !snap.metadata.fromCache) readRecord(snap.data()).then(cb, (e) => console.warn("unreadable record", e)); /* the offline cache may be older than what we merged */ });
   },
   /** Leaderboard is opt-in: only visible learners have a public profile card. */
   async saveProfile(S) {

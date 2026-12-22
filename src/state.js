@@ -28,12 +28,17 @@ export const fresh = () => ({
   lang: "en", custom: {}, nextCustom: CUSTOM_BASE,
   path: { mode: "freq", theme: "" }, themes: {},
   board: { visible: false, name: "" }, // leaderboard opt-in + display name
+  quizDay: "", // last day a quiz or lesson was finished (today's plan)
   used: {}, pats: {}, atlas: {}, // atlas: FSP Begriffe-Atlas terms marked "gelernt" // Sätze: points per word for using it in a sentence (2 = can use it), practised sentence patterns // where new daily words come from: frequency order or one theme
 });
 
 export let S = fresh();
 export function replaceState(next) { S = Object.assign(fresh(), next || {}); registerCustom(); return S; }
 
+/** Hand the own themes to themes.js, without words that no longer exist (a deleted own word). */
+function refreshThemes() {
+  setUserThemes(Object.fromEntries(Object.entries(S.themes || {}).map(([id, t]) => [id, { ...t, units: (t.units || []).map((u) => ({ ...u, ids: (u.ids || []).filter((r) => BY.has(r)) })) }])));
+}
 /* ---------- the learner's own words ---------- */
 const POSMAP = { noun: "", verb: "verb", adj: "adj", adv: "adv", prep: "prep", conj: "conj", pron: "pron", num: "num", part: "part", interj: "interj", phrase: "phrase" };
 function customToWord(id, c, extra = { custom: true }) {
@@ -45,8 +50,8 @@ PACK_WORDS.forEach((c, id) => BY.set(id, customToWord(id, c, { pack: c.pack })))
 export const packWords = () => [...PACK_WORDS.keys()].map((id) => BY.get(id));
 export function registerCustom() {
   for (const r of [...BY.keys()]) if (r >= CUSTOM_BASE && !PACK_WORDS.has(r)) BY.delete(r);
-  setUserThemes(S.themes);
   Object.entries(S.custom || {}).forEach(([id, c]) => BY.set(Number(id), customToWord(id, c)));
+  refreshThemes();
 }
 export const customWords = () => [...BY.values()].filter((w) => w.custom).sort((a, b) => (S.custom[b.r]?.added || 0) - (S.custom[a.r]?.added || 0));
 export function addCustom(c, { learn = true } = {}) {
@@ -55,7 +60,7 @@ export function addCustom(c, { learn = true } = {}) {
   BY.set(id, customToWord(id, S.custom[id])); if (learn) addLearn([id]);
   return id;
 }
-export function removeCustom(id) { delete S.custom[id]; delete S.learn[id]; delete S.known[id]; BY.delete(Number(id)); save(); }
+export function removeCustom(id) { delete S.custom[id]; delete S.learn[id]; delete S.known[id]; S.today.ranks = S.today.ranks.filter((r) => r !== Number(id)); BY.delete(Number(id)); refreshThemes(); save(); }
 
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); }
@@ -87,8 +92,9 @@ export function ensureToday() {
   return true;
 }
 /** "Kenne ich": the word leaves the card box but stays in today's list (marked), so the day keeps its size. */
-export function markKnown(r) { delete S.learn[r]; S.known[r] = 1; bump(1); save(); }
-export function unmarkKnown(r) { delete S.known[r]; addLearn([r]); save(); }
+const undoCard = new Map(); // card removed by "Kenne ich", so that undoing it keeps the review history
+export function markKnown(r) { if (S.learn[r]) undoCard.set(r, S.learn[r]); delete S.learn[r]; S.known[r] = 1; bump(1); save(); }
+export function unmarkKnown(r) { delete S.known[r]; if (!S.learn[r] && undoCard.has(r)) S.learn[r] = undoCard.get(r); undoCard.delete(r); addLearn([r]); save(); }
 export function learnWord(r) { if (S.known[r]) delete S.known[r]; addLearn([r]); save(); }
 /** Put a lesson's words into today's list and the box (skips words already known or in the box). */
 export function startUnit(ranks) {
@@ -130,7 +136,7 @@ function store(L, c) {
 export function preview(r) {
   const L = S.learn[r]; if (!L) return {}; const now = new Date(); const rec = F.repeat(cardOf(L, now), now); const out = {};
   for (const [g] of GRADES) { const due = rec[g].card.due; const days = Math.round((due - now) / DAY); const mins = Math.round((due - now) / 60000);
-    out[g] = { days, label: days >= 1 ? (days >= 60 ? `${Math.round(days / 30)} Mon.` : `${days} ${days === 1 ? "Tag" : "Tage"}`) : mins < 60 ? `${Math.max(1, mins)} Min.` : "heute" }; }
+    out[g] = { days, label: days >= 1 ? (days >= 60 ? `${Math.round(days / 30)} Mon.` : `${days} ${days === 1 ? "Tag" : "Tage"}`) : mins < 60 ? "gleich" : "heute" }; }
   return out;
 }
 /** Grade a card: true/false (Gut/Nochmal) or 1–4 (Nochmal/Schwer/Gut/Leicht). */
@@ -148,7 +154,7 @@ export function memory(r) {
 }
 /** Quiz results per word: after two right answers the quizzes ask the word as typed recall. */
 export function quizMark(r, ok) { const L = S.learn[r]; if (!L) return; L.qc = ok ? Math.min((L.qc || 0) + 1, 9) : Math.max(0, (L.qc || 0) - 1); }
-export function retire(r) { delete S.learn[r]; S.known[r] = 1; bump(1); save(); }
+export function retire(r) { if (S.learn[r]) undoCard.set(r, S.learn[r]); delete S.learn[r]; S.known[r] = 1; bump(1); save(); }
 
 // activity: reviews per day, streak, XP
 function bump(xp) {
@@ -164,6 +170,8 @@ function bump(xp) {
 }
 /** Practice outside the flashcard box (quiz, games): counts towards activity, streak and points. */
 export function logPractice(n = 1) { for (let i = 0; i < n; i++) bump(1); save(); }
+/** A quiz or lesson is finished: ticks it off in today's plan. */
+export function quizDone(n) { S.quizDay = today(); logPractice(n); }
 export function streakNow() { const t = today(); return S.streak.last === t || S.streak.last === addDays(t, -1) ? S.streak.n : 0; }
 export function wordState(r) {
   if (S.known[r]) return "known";
@@ -180,16 +188,27 @@ export function stats() {
 // v1 → v2 migration (old single-file app used localStorage "wz4034")
 export function migrate(x) {
   if (!x || typeof x !== "object") return null;
-  if (x.v === 1) return Object.assign(fresh(), x, { v: 2 });
-  if (x.v === 2) return Object.assign(fresh(), x);
-  return null;
+  if (x.v !== 1 && x.v !== 2) return null;
+  const out = Object.assign(fresh(), x, { v: 2 });
+  for (const [k, v] of Object.entries(fresh())) if (!sameKind(out[k], v)) out[k] = v; // a damaged field must not stop the app
+  if (!Array.isArray(out.today.ranks)) out.today = fresh().today;
+  return out;
+}
+const sameKind = (a, b) => a !== null && typeof a === typeof b && Array.isArray(a) === Array.isArray(b);
+/** A backup file is only accepted when every field has the right form. */
+export function validBackup(x) {
+  if (!x || typeof x !== "object" || (x.v !== 1 && x.v !== 2)) return false;
+  const maps = ["learn", "custom", "themes"];
+  return Object.entries(fresh()).every(([k, v]) => x[k] === undefined || sameKind(x[k], v))
+    && (!x.today || Array.isArray(x.today.ranks)) && maps.every((k) => Object.values(x[k] || {}).every((e) => e && typeof e === "object"))
+    && Object.values(x.learn || {}).every((L) => typeof L.due === "string");
 }
 
 /* ---------- own AI themes ---------- */
 export function saveUserTheme(t) {
   const id = "u" + Date.now().toString(36);
   S.themes[id] = { name: t.name, emoji: t.emoji, desc: t.desc, request: t.request, created: Date.now(), units: t.units };
-  setUserThemes(S.themes); save(); return id;
+  refreshThemes(); save(); return id;
 }
 export function deleteUserTheme(id) {
   const t = S.themes[id]; if (!t) return;
@@ -198,5 +217,5 @@ export function deleteUserTheme(id) {
   const still = new Set(Object.values(S.themes).flatMap((x) => x.units.flatMap((u) => u.ids)));
   t.units.flatMap((u) => u.ids).forEach((r) => { if (r >= CUSTOM_BASE && S.custom[r] && !S.learn[r] && !S.known[r] && !still.has(r)) { delete S.custom[r]; BY.delete(r); } });
   if (S.path?.theme === id) S.path = { mode: "freq", theme: "" };
-  setUserThemes(S.themes); save();
+  refreshThemes(); save();
 }

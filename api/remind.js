@@ -6,6 +6,7 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { readRecord } from "../src/pack.js";
 
 const APP_URL = process.env.APP_URL || "https://wortschatz-4034.vercel.app";
 
@@ -43,7 +44,7 @@ export default async function handler(req, res) {
     const tokens = (p.tokens || []).filter(Boolean);
     if (hour !== Number(p.hour) || p.last === date || !tokens.length) { out.skipped++; continue; }
     const user = await db.collection("users").doc(doc.id).get();
-    const msg = messageFor(user.exists ? user.data() : null, date);
+    const msg = messageFor(user.exists ? await readRecord(user.data()).catch(() => null) : null, date);
     if (!msg) { await doc.ref.update({ last: date }); out.skipped++; continue; }
     const r = await fcm.sendEachForMulticast({
       tokens,
