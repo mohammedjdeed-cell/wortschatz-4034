@@ -38,7 +38,7 @@ for (const size of SIZES) {
       const before = errs.length;
       await vis[i].click({ timeout: 2000 }).catch((e) => errs.push(`click failed: ${e.message.split("\n")[0]}`));
       await page.waitForTimeout(250);
-      if (await page.evaluate(() => document.querySelector("#sheet").open)) await page.keyboard.press("Escape");
+      while (await page.evaluate(() => !!document.querySelector("dialog[open]"))) await page.keyboard.press("Escape");
       const empty = await page.evaluate(() => !document.querySelector("#main").textContent.trim());
       if (errs.length > before || empty) {
         fails++;
