@@ -13,6 +13,7 @@ import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
 import * as Recheck from "./recheck.js";
+import * as Related from "./related.js";
 import { startTour, tourSeen, markTourSeen, welcomeHTML, helpHTML } from "./tour.js";
 import { icon, glyph } from "./icons.js";
 import { esc, keyOf, wordHTML, posLabel, isNoun, gender, tile, freqHTML, caseOf, attachPhotos, sayText, hasPicture, photosOn, setPhotos } from "./visuals.js";
@@ -83,21 +84,21 @@ function syncLang() { document.querySelectorAll("[data-lang]").forEach((b) => b.
 /* ---------- shared bits ---------- */
 function sentHTML(r, { full = true } = {}) {
   const w = BY.get(r); const s = SENT[r] || St.S.custom?.[r]?.s || w?.s;
-  if (s && s.de) {
-    const ex = [];
-    if (s.pl) ex.push(`<span class="x x-pl"><i>Plural</i>${plHTML(s.pl)}</span>`);
-    if (s.konj && w.p === "verb") ex.push(`<span class="x x-gram">${esc(s.konj)}</span>`);
-    if (s.tip) ex.push(...tipHTML(s.tip, w));
-    if (full && s.syn) ex.push(`<span class="x x-syn"><i>Synonym</i><b>${esc(s.syn)}</b></span>`);
-    if (full && s.ant) ex.push(`<span class="x x-ant"><i>Gegenteil</i><b>${esc(s.ant)}</b></span>`);
-    return (ex.length ? `<div class="extra">${ex.join("")}</div>` : "")
-      + `<div class="sent"><span class="de">${esc(s.de)} ${spkBtn(s.de, "sm")}</span>${sTr(s, "s")}</div>`
-      + (s.kde && full ? `<div class="sent klinik"><span class="lbl">Klinik</span><span class="de">${esc(s.kde)} ${spkBtn(s.kde, "sm")}</span>${sTr(s, "k")}</div>` : "");
-  }
+  if (s && s.de) return detailsHTML(w, s, full);
   if (pending.has(r)) return `<div><div class="skel"></div><div class="skel s2"></div></div>`;
   return "";
 }
-/* Dictionary-style colour coding of the word details: plural, grammar notes, collocations, synonym/antonym. */
+function detailsHTML(w, s, full = true) {
+  const ex = [];
+  if (s.pl) ex.push(`<span class="x x-pl"><i>Plural</i>${plHTML(s.pl)}</span>`);
+  if (s.konj && w.p === "verb") ex.push(`<span class="x x-gram">${esc(s.konj)}</span>`);
+  if (s.tip) ex.push(...tipHTML(s.tip, w));
+  return (ex.length ? `<div class="extra">${ex.join("")}</div>` : "")
+    + Related.relsHTML(w, s)
+    + `<div class="sent"><span class="de">${esc(s.de)} ${spkBtn(s.de, "sm")}</span>${sTr(s, "s")}</div>`
+    + (s.kde && full ? `<div class="sent klinik"><span class="lbl">Klinik</span><span class="de">${esc(s.kde)} ${spkBtn(s.kde, "sm")}</span>${sTr(s, "k")}</div>` : "");
+}
+/* Dictionary-style colour coding of the word details: plural, grammar notes, collocations. */
 const plHTML = (pl) => { const m = /^(der|die|das)\s+(.+)$/.exec(pl.trim()); return m ? `<b><span class="g-${m[1]}">${m[1]}</span> ${esc(m[2])}</b>` : `<b>${esc(pl)}</b>`; };
 const GRAM = /^(perfekt|präteritum|prät\.|partizip|plural|kein plural|no plural|\+|mit (akk|dat|gen)|akk|dat|gen|kasus|case|trennbar|untrennbar|separable|inseparable|reflexiv|reflexive|(un)?regelmäßig|(ir)?regular|stark|schwach|komparativ|comparative|superlative?|only plural|nur plural|always|uncountable|countable)/i;
 const ENG = /\b(the|used|use|often|usually|means?|formal|informal|colloquial|common|only|is|are|a|of|for|when|not|more|than|with|without|before|after|in front)\b/i;
@@ -436,6 +437,7 @@ function mineAdd() {
 
 function openWord(r) {
   const w = BY.get(r); const s = St.wordState(r); const L = St.S.learn[r];
+  visit({ r, name: sayText(w) });
   const status = s === "known" ? "Bekannt" : L ? `Im Karteikasten · fällig ${new Date(L.due).toLocaleDateString("de-DE")} · ${memLabel(r)}` : "Noch nicht gelernt";
   openSheet(`${tile(w, "lg", { photo: true })}
     <div><div class="word" style="font-size:1.8rem">${wordHTML(w)}</div><div style="font-size:1.05rem">${gloss(w)}</div>${isAr() && w.ar ? `<div class="en">${esc(w.e)}</div>` : ""}${metaHTML(w)}</div>
@@ -445,6 +447,25 @@ function openWord(r) {
     ${photosOn && isNoun(w.p) ? `<div class="credit">Fotos: Wikipedia / Wikimedia Commons</div>` : ""}`, r);
   getSentences([r]);
 }
+/** A looked-up word as a word object, like the own words. */
+const asWord = (d) => ({ r: -1, w: d.w, p: d.art || (d.pos === "noun" ? "" : d.pos), e: d.e, ar: d.ar, emoji: d.s?.emoji || "", s: d.s, custom: true });
+/** Full details of a synonym or opposite that is not in the dictionary; it can become an own word. */
+function openFound(data) {
+  const w = asWord(data); visit({ data, name: sayText(w) });
+  openSheet(`${tile(w, "lg", { photo: true })}
+    <div><div class="word" style="font-size:1.8rem">${wordHTML(w)}</div><div style="font-size:1.05rem">${gloss(w)}</div>${isAr() && w.ar ? `<div class="en">${esc(w.e)}</div>` : ""}<div class="meta"><span class="pos ${posCls(w)}">${esc(posLabel(w))}</span></div></div>
+    <div class="row">${spkBtn(sayText(w))}<span class="muted small">Nicht unter den ${MAXR.toLocaleString("de-DE")} Wörtern</span></div>
+    ${w.s ? `<div id="sheetSent" style="display:flex;flex-direction:column;gap:8px">${detailsHTML(w, w.s)}</div>` : ""}
+    <div class="row"><button class="btn primary" data-act="learnFound">In den Karteikasten</button></div>`, -1);
+}
+/* From word to word inside the sheet (synonym → synonym …): the words before this one, for the back button. */
+let trail = [], here = null;
+function visit(next) {
+  if (!$("sheet").open || !here) trail = [];
+  else if (next.r ? next.r !== here.r : next.data !== here.data) trail.push(here);
+  here = next;
+}
+function sheetBack() { const x = trail.pop(); if (!x) return; here = x; if (x.data) openFound(x.data); else if (BY.has(x.r)) openWord(x.r); else closeSheet(); }
 
 /* ---------- Fortschritt ---------- */
 function dictMap() {
@@ -637,12 +658,14 @@ const authMsg = (e) => ({
 /* ---------- sheet, toast, tooltip ---------- */
 let sheetWord = 0;
 function openSheet(html, r = 0) {
-  sheetWord = r; $("sheetBody").innerHTML = `<button class="icon-btn sheet-close" data-act="closeSheet" aria-label="Schließen">${icon("x")}</button>` + html;
-  const d = $("sheet"); if (!d.open) d.showModal(); attachPhotos(d); syncLang();
+  const moved = r < 0 || r !== sheetWord; sheetWord = r; if (!r) { trail = []; here = null; }
+  $("sheetBody").innerHTML = `<button class="icon-btn sheet-close" data-act="closeSheet" aria-label="Schließen">${icon("x")}</button>`
+    + (trail.length ? `<button class="btn ghost sheet-back" data-act="sheetBack" aria-label="Zurück zu ${esc(trail.at(-1).name)}">${icon("chevron-left")}${esc(trail.at(-1).name)}</button>` : "") + html;
+  const d = $("sheet"); if (!d.open) d.showModal(); else if (moved) { $("sheetBody").scrollTop = 0; $("sheetBody").querySelector("button").focus(); } attachPhotos(d); syncLang();
 }
 function closeSheet() { $("sheet").close(); sheetWord = 0; }
 $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet") || e.target.closest('a[href^="#"]')) closeSheet(); });
-$("sheet").addEventListener("close", () => { sheetWord = 0; if (welcomeOpen) { welcomeOpen = false; markTourSeen(); } });
+$("sheet").addEventListener("close", () => { sheetWord = 0; trail = []; here = null; if (welcomeOpen) { welcomeOpen = false; markTourSeen(); } });
 let tT; function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => (t.hidden = true), 2400); }
 function showTip(e, text) { const t = $("tip"); t.textContent = text; t.hidden = false; t.style.left = Math.min(innerWidth - t.offsetWidth - 8, e.clientX + 12) + "px"; t.style.top = e.clientY - 34 + "px"; }
 function hideTip() { $("tip").hidden = true; }
@@ -653,6 +676,7 @@ Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, toast, sentHTML, openWord });
 Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
 Patient.initPatient({ isAr, spkBtn, toast, rate: () => rate });
 Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
+Related.initRelated({ gloss, spkBtn, metaHTML, sTr, aiWhy, openWord, openFound, toWord: asWord, toData: (o) => newItem(o).data });
 Recheck.initRecheck({ gloss, isAr, spkBtn, speak, sentHTML });
 
 /* ---------- routing / render ---------- */
@@ -683,7 +707,8 @@ let rs = 0; function renderSoon() { cancelAnimationFrame(rs); rs = requestAnimat
     const note = AI.aiState; if (note !== renderSoon.last) { renderSoon.last = note; const el = $("aiNote"); if (el) el.innerHTML = aiNote(); }
   } else if (view === "karten") { const r = St.dueDeck()[0]; const b = document.querySelector(".face.back"); if (r && b) { b.innerHTML = cardBack(BY.get(r), St.S.learn[r]); attachPhotos(b); } }
   Learn.refreshSentences(view);
-  if (sheetWord && $("sheetSent")) $("sheetSent").innerHTML = sentHTML(sheetWord);
+  if (sheetWord > 0 && $("sheetSent")) $("sheetSent").innerHTML = sentHTML(sheetWord);
+  Related.refreshPop();
 }); }
 onAI(renderSoon);
 document.addEventListener("click", (e) => { const a = e.target.closest('a[href="#todayList"]'); if (!a) return; e.preventDefault(); $("todayList")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
@@ -724,6 +749,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("button,[data-open],#flipInner"); if (!t) return;
   if (t.dataset.say) { e.stopPropagation(); speak(t.dataset.say); return; }
+  if (Related.onClick(t)) return;
   if (t.id === "flipInner") { flip(); return; }
   if (t.dataset.open) { openWord(Number(t.dataset.open)); return; }
   if (t.dataset.exp) { const r = Number(t.dataset.exp); const row = t.closest(".wrow"); const open = !row.classList.contains("open"); row.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); if (open) { openRows.add(r); getSentences([r]); } else openRows.delete(r); return; }
@@ -768,6 +794,8 @@ document.addEventListener("click", async (e) => {
     case "flip": flip(); break;
     case "retire": { const x = St.dueDeck()[0]; St.retire(x); flipped = false; renderKarten(); toast(`„${BY.get(x).w}“ als bekannt markiert`); break; }
     case "learn": St.learnWord(r); openWord(r); toast("In den Karteikasten gelegt"); break;
+    case "learnFound": { if (!here?.data) break; const id = St.addCustom(here.data); St.save(); here = { r: id, name: here.name }; openWord(id); if (view === "woerter") renderWoerter(true); toast("In den Karteikasten gelegt"); break; }
+    case "sheetBack": sheetBack(); break;
     case "known": St.retire(r); openWord(r); if (view === "woerter") renderWoerter(true); break;
     case "relearn": St.unmarkKnown(r); openWord(r); if (view === "woerter") renderWoerter(true); break;
     case "moreList": moreWords(); break;
@@ -808,11 +836,12 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("keydown", (e) => {
   // Ctrl/⌘+K (or "/" outside text fields): search the dictionary from anywhere
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
-  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !$("sheet").open)) {
+  if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !document.querySelector("dialog[open]"))) {
     e.preventDefault(); dict.view = "dict"; if (view !== "woerter") location.hash = "woerter"; setTimeout(() => { const q = $("q"); q?.focus(); q?.select(); }, 60); return;
   }
+  if (document.querySelector("dialog[open]")) return; // the screen behind a sheet or pop-up takes no keys
   if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Patient.onKey(e, view) || Atlas.onKey(e, view) || Recheck.onKey(e, view)) return;
-  if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (view !== "karten" || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
   if ((e.key === " " || e.key === "Enter") && e.target.closest?.("a, button")) return; // the focused button or link does its own job
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }
   else if (flipped && e.key === "ArrowLeft") doAnswer(1);
