@@ -96,4 +96,13 @@ const warn = console.warn; console.warn = () => {};
   const e = cloudOf(); const f = device(e, state({ start: 0 })); await f.on(); await sleep(20); assert.equal(e.doc, null, "no empty record"); f.off();
 }
 console.warn = warn;
+// --- the stored form: compressed, and the old field-by-field form is still read
+{
+  const { pack, readRecord, PACKED } = await import("../src/pack.js");
+  const S = state({ learn: Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [i + 1, { b: 3, due: "2026-12-22", d: "2026-11-01", lap: T0 + i * 7919, qc: 2, f: { s: 9.1 + i / 7, d: 5.4, st: 2, n: 7, l: 1, t: T0 + i * 7919, due: T0 + i * 104729, ls: 0 } }])) });
+  const z = await pack(S); assert.ok(z.length < 300_000, `4,000 cards fit easily (${z.length} bytes)`);
+  assert.deepEqual(await readRecord({ v: PACKED, z: { toUint8Array: () => z } }), S); assert.deepEqual(await readRecord({ v: PACKED, z: Buffer.from(z) }), S, "server");
+  assert.equal(await readRecord(S), S); assert.equal(await readRecord(null), null);
+  console.log(`packed 4,000 cards: ${Math.round(z.length / 1024)} KB`);
+}
 console.log("sync OK");

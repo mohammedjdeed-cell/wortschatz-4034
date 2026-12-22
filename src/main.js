@@ -139,18 +139,19 @@ const ring = (pct, label) => { const c = 2 * Math.PI * 26; return `<svg class="r
 function planHTML() {
   const s = St.stats(); const lesson = Learn.pathLesson();
   const reviewed = Object.values(St.S.learn).filter((L) => L.lap && new Date(L.lap).toDateString() === new Date().toDateString()).length;
+  const practised = St.S.quizDay === today();
   const steps = [
-    { done: false, icon: "eye", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Antippen zeigt Beispielsätze", href: "#todayList", btn: "Ansehen" },
+    { done: s.todayTotal > 0 && s.todayDone >= s.todayTotal, icon: "eye", title: `${s.todayTotal} neue Wörter ansehen`, sub: "Antippen zeigt Beispielsätze", href: "#todayList", btn: "Ansehen" },
     { done: s.due === 0, icon: "layers", title: s.due ? `${s.due} ${s.due === 1 ? "Karte" : "Karten"} wiederholen` : "Karteikasten erledigt", sub: s.due ? "Im richtigen Abstand (FSRS)" : `${reviewed} heute wiederholt`, href: "#karten", btn: "Starten" },
-    lesson ? { done: false, icon: "book-open", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
-      : { done: false, icon: "zap", title: "Schnell-Quiz", sub: "10 gemischte Fragen", href: "#quiz", btn: "Quiz" },
+    lesson ? { done: practised, icon: "book-open", title: `Lektion ${lesson.n}${lesson.title ? ` · ${esc(lesson.title)}` : ""}`, sub: practised ? "Heute schon geübt" : "Dein Lernweg", href: `#lektion/${lesson.id}`, btn: "Lernen" }
+      : { done: practised, icon: "zap", title: "Schnell-Quiz", sub: practised ? "Heute schon geübt" : "10 gemischte Fragen", href: "#quiz", btn: "Quiz" },
   ];
-  const next = steps.find((x, k) => k > 0 && !x.done) || steps[2];
+  const next = steps.find((x, k) => k > 0 && !x.done) || steps.find((x) => !x.done) || steps[2]; const all = steps.every((x) => x.done);
   const pct = s.todayTotal ? s.todayDone / s.todayTotal : 1;
   return `<section class="panel plan" aria-label="Dein Plan für heute">
     <div class="planhead"><div class="ringwrap">${ring(pct, `${Math.round(pct * 100)}%`)}</div>
-      <div class="fill"><b>Dein Plan für heute</b>${statsHTML()}</div></div>
-    <a class="btn primary big block plango" href="${next.href}">Weiter: ${next.btn}${icon("arrow-right")}</a>
+      <div class="fill"><b>${all ? "Plan für heute geschafft" : "Dein Plan für heute"}</b>${statsHTML()}</div></div>
+    <a class="btn primary big block plango" href="${next.href}">${all ? "Noch mehr üben" : `Weiter: ${next.btn}`}${icon("arrow-right")}</a>
     <ol class="steps">${steps.map((x) => `<li class="${x.done ? "done" : ""}${x === next ? " next" : ""}"><a href="${x.href}" aria-label="${x.btn}: ${x.title}"><span class="stepic">${icon(x.done ? "check" : x.icon)}</span><span class="fill"><b>${x.title}</b><span class="small muted">${x.sub}</span></span>${icon("chevron-right", "chev")}</a></li>`).join("")}</ol>
   </section>`;
 }
@@ -185,7 +186,7 @@ function renderHeute() {
   if (!St.S.start) { main.innerHTML = startHTML(); return; }
   const d = new Date();
   main.innerHTML = `<div class="page-head"><div><h1>Heute</h1><p>${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · ${Learn.pathChip()}</p></div></div>
-    ${planHTML()}${installHTML()}${aiNote()}
+    ${planHTML()}${installHTML()}<div id="aiNote">${aiNote()}</div>
     <div class="section"><div class="row between"><h2 class="m0">Deine Wörter <span class="h-sub">${St.S.today.ranks.length}</span></h2>
       <div class="row"><button class="btn ghost" data-act="expAll">${allOpen ? "Sätze ausblenden" : "Alle Sätze zeigen"}</button><button class="btn" data-act="more">+ ${St.S.goal} Wörter</button></div></div>
     ${St.S.today.ranks.length ? `<ul class="wlist mt-s" id="todayList">${St.S.today.ranks.map(wordRow).join("")}</ul>`
@@ -307,14 +308,23 @@ function renderWoerter(onlyResults) {
   const f = (k, v, l) => `<button data-${k}="${v}" aria-pressed="${dict[k] === v}">${l}</button>`;
   const results = `<p class="muted small" style="margin:0 0 8px">${list.length.toLocaleString("de-DE")} ${list.length === 1 ? "Wort" : "Wörter"}</p>
     ${list.length ? `<ul class="dlist">${list.slice(0, dict.limit).map(itemHTML).join("")}</ul>` : `<div class="panel empty"><p>Kein Treffer.</p></div>`}
-    ${list.length > dict.limit ? `<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="moreList" id="moreList">Weitere ${Math.min(120, list.length - dict.limit)} anzeigen</button></div>` : ""}`;
+    <div id="moreBox">${moreBtn(list)}</div>`;
   if (onlyResults && $("dres")) { $("dres").innerHTML = results; syncFilters(); }
   else main.innerHTML = `${wordsHead("dict")}
     <div class="searchbar"><input id="q" type="search" placeholder="Deutsch, ${isAr() ? "Arabisch" : "Englisch"} oder #Rang${matchMedia("(pointer: fine)").matches ? " · Strg K" : ""}" value="${esc(dict.q)}" autocomplete="off" enterkeyhint="search" aria-label="Suchen">
     <div class="filters">${f("pos", "all", "Alle")}${f("pos", "mine", "Meine Wörter")}${f("pos", "noun", "Nomen")}${f("pos", "verb", "Verben")}${f("pos", "adj", "Adjektive")}${f("pos", "prep", "Präpositionen")}${f("pos", "other", "Andere")}<span class="sep"></span>${f("st", "all", "Jeder Status")}${f("st", "new", "Neu")}${f("st", "learn", "Am Lernen")}${f("st", "known", "Bekannt")}</div></div>
     <div id="dres">${results}</div>`;
+  shown = list; watchMore();
+}
+let shown = []; // current result list; further words are appended to the page, not rendered again
+const moreBtn = (list) => (list.length > dict.limit ? `<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="moreList" id="moreList">Weitere ${Math.min(120, list.length - dict.limit)} anzeigen</button></div>` : "");
+function moreWords() {
+  const from = dict.limit; dict.limit += 120; const ul = document.querySelector("#dres .dlist"); if (!ul) return;
+  ul.insertAdjacentHTML("beforeend", shown.slice(from, dict.limit).map(itemHTML).join("")); $("moreBox").innerHTML = moreBtn(shown); watchMore();
+}
+function watchMore() {
   const more = $("moreList");
-  if (more && "IntersectionObserver" in window) { const o = new IntersectionObserver((e) => { if (e[0].isIntersecting) { o.disconnect(); dict.limit += 120; renderWoerter(true); } }, { rootMargin: "300px" }); o.observe(more); }
+  if (more && "IntersectionObserver" in window) { const o = new IntersectionObserver((e) => { if (e[0].isIntersecting) { o.disconnect(); moreWords(); } }, { rootMargin: "300px" }); o.observe(more); }
 }
 function syncFilters() { document.querySelectorAll(".filters button").forEach((b) => { const k = b.dataset.pos ? "pos" : "st"; b.setAttribute("aria-pressed", String(dict[k] === b.dataset[k])); }); }
 
@@ -666,7 +676,7 @@ let rs = 0; function renderSoon() { cancelAnimationFrame(rs); rs = requestAnimat
       const r = Number(c.dataset.r); const sig = SENT[r] ? "f" : pending.has(r) ? "p" : "n";
       if (c.dataset.sig === sig) return; c.dataset.sig = sig; c.querySelector(".wbody").innerHTML = sentHTML(r);
     });
-    const note = AI.aiState; if (note !== renderSoon.last) { renderSoon.last = note; const html = aiNote(); const old = main.querySelector(".note"); if (old) old.remove(); if (html) $("stats")?.insertAdjacentHTML("afterend", html); }
+    const note = AI.aiState; if (note !== renderSoon.last) { renderSoon.last = note; const el = $("aiNote"); if (el) el.innerHTML = aiNote(); }
   } else if (view === "karten") { const r = St.dueDeck()[0]; const b = document.querySelector(".face.back"); if (r && b) { b.innerHTML = cardBack(BY.get(r), St.S.learn[r]); attachPhotos(b); } }
   Learn.refreshSentences(view);
   if (sheetWord && $("sheetSent")) $("sheetSent").innerHTML = sentHTML(sheetWord);
@@ -674,7 +684,8 @@ let rs = 0; function renderSoon() { cancelAnimationFrame(rs); rs = requestAnimat
 onAI(renderSoon);
 document.addEventListener("click", (e) => { const a = e.target.closest('a[href="#todayList"]'); if (!a) return; e.preventDefault(); $("todayList")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
 function route() {
-  const [h, arg = ""] = decodeURIComponent((location.hash || "#heute").slice(1)).split("/");
+  let hash = (location.hash || "#heute").slice(1); try { hash = decodeURIComponent(hash); } catch {} // a stray % in the link
+  const [h, arg = ""] = hash.split("/");
   const v = VIEWS[h] ? h : "heute";
   if (v !== view || arg !== viewArg) { document.querySelectorAll("dialog[open]").forEach((d) => d.close()); Learn.leave(); Patient.leave(); view = v; viewArg = arg; flipped = false; window.scrollTo({ top: 0 }); }
   render();
@@ -755,7 +766,7 @@ document.addEventListener("click", async (e) => {
     case "learn": St.learnWord(r); openWord(r); toast("In den Karteikasten gelegt"); break;
     case "known": St.retire(r); openWord(r); if (view === "woerter") renderWoerter(true); break;
     case "relearn": St.unmarkKnown(r); openWord(r); if (view === "woerter") renderWoerter(true); break;
-    case "moreList": dict.limit += 120; renderWoerter(true); break;
+    case "moreList": moreWords(); break;
     case "mineCheck": mineCheck(); break;
     case "mineTopic": mineTopic(); break;
     case "mineAdd": mineAdd(); break;
@@ -798,6 +809,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (Learn.onKey(e, view) || Saetze.onKey(e, view) || Patient.onKey(e, view) || Atlas.onKey(e, view)) return;
   if (view !== "karten" || $("sheet").open || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if ((e.key === " " || e.key === "Enter") && e.target.closest?.("a, button")) return; // the focused button or link does its own job
   if ((e.key === " " || e.key === "Enter") && !flipped && $("flip")) { e.preventDefault(); flip(); }
   else if (flipped && e.key === "ArrowLeft") doAnswer(1);
   else if (flipped && e.key === "ArrowRight") doAnswer(3);
@@ -809,7 +821,7 @@ function exportBackup() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wortschatz-4034-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function importBackup(file) {
-  try { const x = St.migrate(JSON.parse(await file.text())); if (!x) throw 0; St.replaceState({ ...x, rev: St.S.rev }); St.save(); toast("Sicherung wiederhergestellt"); render(); }
+  try { const raw = JSON.parse(await file.text()); if (!St.validBackup(raw)) throw 0; const x = St.migrate(raw); St.replaceState({ ...x, rev: St.S.rev }); St.save(); toast("Sicherung wiederhergestellt"); render(); }
   catch { toast("Diese Datei ist keine gültige Sicherung"); }
 }
 

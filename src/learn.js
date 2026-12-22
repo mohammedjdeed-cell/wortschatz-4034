@@ -16,10 +16,10 @@ export function initLearn(h) { H = h; }
 const main = mainEl;
 const levelOf = () => (BANDS.find((b) => (St.S.start || 1) >= b.from && (St.S.start || 1) <= b.to) || BANDS[0]).id;
 
-let timers = [], unsub = null;
+let timers = [], unsub = null, exT = null; // exT: running Erklär's! clock
 /** Called by the router whenever the view changes: stop timers and live listeners. */
 export function leave() {
-  timers.forEach(clearInterval); timers.forEach(clearTimeout); timers = []; if (unsub) { unsub(); unsub = null; }
+  timers.forEach(clearInterval); timers.forEach(clearTimeout); timers = []; exT = null; if (unsub) { unsub(); unsub = null; }
   // An answer animation cut short by navigation must never leave a game locked (options would stop responding).
   if (quiz) quiz.locked = false; if (art) art.locked = false;
 }
@@ -144,10 +144,13 @@ function lookAlikes(w) {
   return foldedKeys().filter(([x, fk]) => x.r !== w.r && fk !== k && posClass(x) === cls && Math.abs(fk.length - k.length) <= 3
     && ((k.length >= 4 && fk.slice(0, 4) === k.slice(0, 4)) || lev(fk, k) <= 2)).map(([x]) => x);
 }
+/** Single meanings of a gloss: "to increase, raise" → increase, raise. */
+const senses = (x) => [...x.e.toLowerCase().split(/[,;()]/).map((t) => t.replace(/^(to|the|a) /, "").trim()), ...(x.ar || "").split(/[،,;]/).map((t) => t.trim())].filter((t) => t.length > 1);
 function distractors(r, k, { similar = false, extra = [] } = {}) {
   const w = BY.get(r); const cls = posClass(w); const gl = (x) => (H.isAr() ? x.ar || x.e : x.e);
+  const own = new Set(senses(w)), clash = (x) => senses(x).some((t) => own.has(t)); // a second right answer would be unfair
   const used = new Set([gl(w)]), keys = new Set([keyOf(w)]), out = [];
-  const take = (list, max = k) => { for (const x of shuffle(list)) { if (out.length >= max) return; if (!x || x.r === r || used.has(gl(x)) || keys.has(keyOf(x))) continue; used.add(gl(x)); keys.add(keyOf(x)); out.push(x.r); } };
+  const take = (list, max = k) => { for (const x of shuffle(list)) { if (out.length >= max) return; if (!x || x.r === r || used.has(gl(x)) || keys.has(keyOf(x)) || clash(x)) continue; used.add(gl(x)); keys.add(keyOf(x)); out.push(x.r); } };
   const near = Math.min(r, 3400);
   if (similar) take(lookAlikes(w), 2); // at most two look-alikes, so the right answer is not the odd one out
   take(extra.map((x) => BY.get(x)).filter((x) => x && posClass(x) === cls)); // lesson / learned words first
@@ -274,7 +277,7 @@ function missedHTML(missed) {
   return missed.length ? `<p>Diese Wörter solltest du wiederholen:</p><div class="chips-list">${missed.map((r) => `<button class="chipbtn" data-open="${r}">${wordHTML(BY.get(r))}</button>`).join("")}</div>` : "<p>Alles richtig – stark!</p>";
 }
 function renderQuizEnd() {
-  quiz.ended = true; const ok = quiz.res.filter(Boolean).length; St.logPractice(quiz.qs.length);
+  quiz.ended = true; const ok = quiz.res.filter(Boolean).length; St.quizDone(quiz.qs.length);
   const missed = [...new Set(quiz.qs.filter((q, i) => !quiz.res[i]).map((q) => q.r))];
   main().innerHTML = resultHTML({ emoji: scoreEmoji(ok, quiz.qs.length), title: "Schnell-Quiz geschafft", ok, total: quiz.qs.length, extra: missedHTML(missed),
     actions: `${missed.length ? `<button class="btn" data-missed="${missed.join(",")}">Falsche in den Karteikasten</button>` : ""}<button class="btn primary" data-act="quizAgain">Neues Quiz</button>`, from: "#quiz" });
@@ -328,7 +331,7 @@ export function renderLektion(uid) {
   }
   if (les.phase === "quiz") {
     quiz = les.quiz;
-    if (quiz.i >= quiz.qs.length) { les.phase = "done"; St.logPractice(quiz.res.length); return renderLektion(uid); }
+    if (quiz.i >= quiz.qs.length) { les.phase = "done"; St.quizDone(quiz.res.length); return renderLektion(uid); }
     const q = prepQuestion(quiz.qs[quiz.i], quiz.pool);
     main().innerHTML = `<div class="deck">${bar("")}${questionHTML(q, quiz.i, quiz.qs.length)}</div>`;
     afterQuestion(q); return;
@@ -387,7 +390,7 @@ function submitTyping() {
 /* ================= der · die · das ================= */
 let art = null; // { deck, i, ok, streak, best, locked }
 export function renderArtikel() {
-  leave();
+  leave(); if (art?.logged) art = null; // coming back after a finished round starts a new one
   if (!art || art.i >= art.deck.length) {
     if (art && art.i >= art.deck.length) return renderArtikelEnd();
     const single = (r) => { const w = BY.get(r); return w && isNoun(w.p) && !w.p.includes(","); };
@@ -442,11 +445,12 @@ export function renderErklaer() {
     return;
   }
   if (ex.phase === "play") {
+    if (!exT) timers.push((exT = setInterval(exTick, 1000))); // also when coming back to a round that was left
     const w = BY.get(ex.deck[ex.i % ex.deck.length]); const s = SENT[w.r] || {};
     const taboo = [s.syn, s.ant].filter(Boolean);
     main().innerHTML = `<div class="deck"><div class="deckbar"><b>${esc(T.name)}</b><span class="timer mono" id="exTimer">${ex.left}</span><span class="small muted">Punkte diese Runde: <b class="mono strong">${ex.log.filter((x) => x.ok).length}</b></span></div>
       <div class="panel qcard excard">${tile(w)}<div class="word qword">${wordHTML(w)}</div>${H.gloss(w)}${taboo.length ? `<div class="small muted">Auch nicht sagen: <b>${taboo.map(esc).join(", ")}</b></div>` : ""}</div>
-      <div class="answer"><button class="btn big" data-act="exSkip">Überspringen</button><button class="btn primary big" data-act="exOk">Erraten ✓</button></div></div>`;
+      <div class="answer"><button class="btn big" data-act="exSkip">Überspringen</button><button class="btn primary big" data-act="exOk">Erraten ✓</button></div><button class="btn ghost" data-act="exSetup">Spiel beenden</button></div>`;
     return;
   }
   if (ex.phase === "turnEnd") {
@@ -504,6 +508,9 @@ function drawDuel() {
   const oppName = isHost ? d.guestName || "wartet …" : d.hostName;
   const bar = `<div class="duelbar"><div><span class="small muted">Du</span><b class="mono">${mine.filter(Boolean).length}</b><span class="small muted">${mine.length}/${d.qs.length}</span></div><span class="vs">⚔️</span><div><span class="small muted">${esc(oppName)}</span><b class="mono">${theirs.filter(Boolean).length}</b><span class="small muted">${theirs.length}/${d.qs.length}</span></div></div>`;
   const share = isHost && !d.guest ? `<div class="panel pad stack sharebox"><b>Lade deinen Gegner ein</b><div class="code mono">${esc(duel.code)}</div><div class="row"><button class="btn" data-act="duelShare">Link teilen</button><button class="btn ghost" data-act="duelCopy">Code kopieren</button></div><span class="small muted">Du kannst schon anfangen – dein Gegner spielt dieselben Fragen.</span></div>` : "";
+  if (quiz?.mode === "duel" && quiz.code === duel.code && quiz.locked && document.querySelector(".duelbar")) { // the learner is still looking at the right answer: only the score moves
+    document.querySelector(".duelbar").outerHTML = bar; return;
+  }
   if (mine.length >= d.qs.length) {
     const done = theirs.length >= d.qs.length; const a = mine.filter(Boolean).length, b = theirs.filter(Boolean).length;
     main().innerHTML = `<div class="deck">${bar}${share}<div class="panel pad"><h2>${done ? (a === b ? "Unentschieden!" : a > b ? "Du hast gewonnen! 🏆" : `${esc(oppName)} hat gewonnen`) : "Fertig – warte auf deinen Gegner …"}</h2>
@@ -588,11 +595,11 @@ export function onClick(t) {
     case "lesSkip": if (les) { lessonQuiz(); renderLektion(les.uid); } return true;
     case "artAgain": art = null; renderArtikel(); return true;
     case "exStart": { const src = $("exSrc")?.value; if (src) ex.src = src; ex.deck = shuffle(exPool()); ex.i = 0; ex.round = 1; ex.cur = 0; ex.teams.forEach((x) => (x.score = 0)); ex.phase = "ready"; renderErklaer(); getSentences(ex.deck.slice(0, 40).filter((r) => r <= 4034)); return true; }
-    case "exGo": ex.phase = "play"; ex.left = ex.secs; ex.log = []; leave(); timers.push(setInterval(exTick, 1000)); renderErklaer(); return true;
+    case "exGo": ex.phase = "play"; ex.left = ex.secs; ex.log = []; leave(); renderErklaer(); return true;
     case "exOk": case "exSkip": ex.log.push({ r: ex.deck[ex.i % ex.deck.length], ok: d.act === "exOk" }); ex.i++; vib(d.act === "exOk" ? 20 : 10); renderErklaer(); return true;
     case "exNext": if (ex.cur === 1) ex.round++; ex.cur = 1 - ex.cur; ex.phase = ex.round > ex.rounds ? "end" : "ready"; renderErklaer(); return true;
     case "exRestart": ex.teams.forEach((x) => (x.score = 0)); ex.round = 1; ex.cur = 0; ex.deck = shuffle(exPool()); ex.i = 0; ex.phase = "ready"; renderErklaer(); return true;
-    case "exSetup": ex.phase = "setup"; renderErklaer(); return true;
+    case "exSetup": leave(); ex.phase = "setup"; renderErklaer(); return true;
     case "duelCreate": duelCreate(); return true;
     case "aiThemeGo": aiThemeGo(); return true;
     case "aiThemeSave": aiThemeSave(); return true;
