@@ -15,11 +15,23 @@ export function onAI(fn) { notify = fn; }
 const FIELDS = ["emoji", "pl", "de", "en", "kde", "ken", "tip", "syn", "ant", "konj", "ar", "ar_s", "ar_k"];
 const clean = (o) => Object.fromEntries(FIELDS.map((k) => [k, String(o?.[k] ?? "").slice(0, k === "emoji" ? 16 : 240)]));
 
+/* "Too many requests": wait, then ask again by itself (1, 2, 4 … at most 10 minutes). */
+const waiting = new Set(); let waitT = null, waitMin = 1;
+function waitAndRetry(ranks) {
+  ranks.forEach((r) => waiting.add(r)); if (waitT) return;
+  waitT = setTimeout(() => {
+    waitT = null; if (aiState === "limited") aiState = "idle";
+    const again = [...waiting].slice(-36); waiting.clear(); getSentences(again);
+  }, waitMin * 60_000);
+  waitMin = Math.min(10, waitMin * 2);
+}
+
 export async function getSentences(ranks) {
   getCustomSentences(ranks);
   const need = [...new Set(ranks)].filter((r) => r <= 4034 && BY.has(r) && !SENT[r] && !pending.has(r));
   if (!need.length) return;
   need.forEach((r) => pending.add(r)); notify();
+  try { await cloud.authReady(); } catch {} // not before the sign-in is known: the request would be refused
 
   // 1) shared cache in Firestore
   try {
@@ -31,6 +43,7 @@ export async function getSentences(ranks) {
   need.filter((r) => SENT[r]).forEach((r) => pending.delete(r));
   notify();
   if (!missing.length) return;
+  if (aiState === "limited") waitAndRetry(missing);
   if (aiState === "off" || aiState === "limited") { missing.forEach((r) => pending.delete(r)); notify(); return; }
 
   // 2) generate with Claude via the Vercel function, 12 per request
@@ -44,13 +57,13 @@ export async function getSentences(ranks) {
         body: JSON.stringify({ words: part.map((r) => { const w = BY.get(r); return { r, w: w.w, p: w.p, e: w.e }; }) }),
       });
       if (res.status === 401) { aiState = "auth"; break; }
-      if (res.status === 429) { aiState = "limited"; break; }
+      if (res.status === 429) { aiState = "limited"; waitAndRetry(missing.slice(i)); break; }
       if (res.status === 503 || res.status === 404 || res.status === 405) { aiState = "off"; break; }
       if (!res.ok) throw new Error(String(res.status));
       const { items } = await res.json();
       const got = {};
       (items || []).forEach((o) => { const r = Number(o.r); if (part.includes(r) && o.de) { SENT[r] = clean(o); got[r] = SENT[r]; } });
-      persist(); aiState = "ok";
+      persist(); aiState = "ok"; waitMin = 1;
       cloud.writeSentences(got).catch(() => {});
     } catch { aiState = "err"; }
     finally { part.forEach((r) => pending.delete(r)); notify(); }
