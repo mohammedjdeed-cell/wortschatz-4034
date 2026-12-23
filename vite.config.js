@@ -1,10 +1,17 @@
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Same headers as in vercel.json, for the dev and preview servers: they let the voice worker use several processor cores.
+const isolateVoice = (server) => void server.middlewares.use((req, res, next) => {
+  if (/^\/voice-frame\.html|tts-worker/.test(req.url)) res.setHeader("Document-Isolation-Policy", "isolate-and-require-corp");
+  next();
+});
+
 export default defineConfig({
   build: { target: "es2022", chunkSizeWarningLimit: 900 },
   worker: { format: "es" }, // the voice worker (src/tts-worker.js) is a module
   plugins: [
+    { name: "isolate-voice", configureServer: isolateVoice, configurePreviewServer: isolateVoice },
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icons/icon.svg"],

@@ -79,17 +79,25 @@ function voiceLoad() {
   if (st.status === "idle" && !Neural.stored()) return `<div class="row between"><span class="small">${tt("Die Stimme ist noch nicht vollständig geladen.")}</span><button class="btn" data-act="voiceLoad">${tt("Weiter laden")}</button></div>`;
   return `<div class="row between"><span class="small muted">${credit}</span>${del}</div>`;
 }
-let voiceWait = false; // picked just now: play the sample when the download is done
+let voiceNew = false; // picked just now: say when the download is done
 Neural.onState(() => {
   if ($("voiceLoad")) $("voiceLoad").innerHTML = voiceLoad();
-  if (Neural.state.status === "ready" && voiceWait) { voiceWait = false; toast(tt("Natürliche Stimme ist bereit")); if (view === "einstellungen") speak(SAMPLE); }
+  if (Neural.state.status === "ready" && voiceNew) { voiceNew = false; toast(tt("Natürliche Stimme ist bereit")); }
 });
+async function voiceSample() { if (!(await Voice.sample(SAMPLE, rate))) toast(tt("Die Probe konnte nicht geladen werden – Verbindung?")); }
 function pickVoice(key) {
-  Voice.setVoice(key); voiceTold = ""; const own = !!Voice.chosenVoice()?.builtin; const first = own && Neural.state.status !== "ready";
-  if (own) { Neural.unlock(); voiceWait = first; Neural.load(); } else { voiceWait = false; Neural.unload(); }
+  Voice.setVoice(key); voiceTold = "";
+  if (Voice.chosenVoice()?.builtin) { voiceNew = !Neural.stored(); Neural.load(); } else { voiceNew = false; Neural.unload(); }
   const row = $("voiceRow"); if (row) { row.outerHTML = voiceRow(); $("voiceSel").focus(); }
-  if (!first) speak(SAMPLE);
+  voiceSample();
 }
+// A new text takes a moment to make: the pressed button shows it.
+let pressed = null, makingT = 0;
+document.addEventListener("click", (e) => { pressed = e.target.closest?.("button") || null; }, true);
+Neural.onBusy((on) => {
+  clearTimeout(makingT); document.querySelectorAll(".making").forEach((x) => { x.classList.remove("making"); x.removeAttribute("aria-busy"); });
+  const el = pressed; if (on && el) makingT = setTimeout(() => { el.classList.add("making"); el.setAttribute("aria-busy", "true"); }, 200);
+});
 setTimeout(Voice.warmUp, 1500);
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 function voiceTip() {
@@ -103,7 +111,7 @@ function voiceTip() {
 // The browser adds online voices late: refresh only this row, and not while the list is open.
 Voice.onVoices(() => { const row = $("voiceRow"); if (row && document.activeElement?.id !== "voiceSel") row.outerHTML = voiceRow(); });
 let voiceTold = "";
-Voice.onVoiceProblem((bad, used) => { if (voiceTold !== bad) { voiceTold = bad; toast(tt`„${bad}“ antwortet nicht, es spricht „${used}“`); } });
+Voice.onVoiceProblem((bad, used, missing) => { const k = bad + (missing ? "|missing" : ""); if (voiceTold !== k) { voiceTold = k; toast(missing ? tt("Die natürliche Stimme ist noch nicht geladen. Es spricht die Stimme des Geräts.") : tt`„${bad}“ antwortet nicht, es spricht „${used}“`); } });
 const SPK = icon("volume-2");
 const spkBtn = (text, cls = "") => (Voice.canSpeak ? `<button class="icon-btn ${cls}" data-say="${esc(text)}" aria-label="${tt("Vorlesen")}" title="${tt("Vorlesen")}">${SPK}</button>` : "");
 
@@ -887,8 +895,8 @@ document.addEventListener("click", async (e) => {
         openSheet(`<h2>${tt("Noch nicht gespeichert")}</h2><p class="muted m0">${tt("Deine letzten Antworten sind noch nicht in deinem Konto. Prüfe die Internetverbindung und versuche es erneut. Wenn du dich trotzdem abmeldest, gehen sie verloren.")}</p><div class="row end"><button class="btn danger" data-act="signoutForce">${tt("Trotzdem abmelden")}</button><button class="btn primary" data-act="signout">${tt("Erneut versuchen")}</button></div>`); break;
       }
       sync.stop(); await cloud.pushForget(); push = { loaded: false, on: false, hour: 18, busy: false, err: "" }; await cloud.signOut(); closeSheet(); St.replaceState(St.fresh()); lsSet(LS, St.S); toast(tt("Abgemeldet")); render(); break;
-    case "voiceTest": speak(SAMPLE); break;
-    case "voiceLoad": voiceWait = true; Neural.unlock(); Neural.load(); break;
+    case "voiceTest": voiceSample(); break;
+    case "voiceLoad": voiceNew = true; Neural.load(); break;
     case "voiceDel": await Neural.remove(); Voice.setVoice(""); $("voiceRow").outerHTML = voiceRow(); toast(tt("Natürliche Stimmen gelöscht")); break;
     case "export": exportBackup(); break;
     case "tourStart": closeSheet(); startTour(); break;

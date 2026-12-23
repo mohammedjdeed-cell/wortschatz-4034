@@ -24,5 +24,25 @@
       "source": "/((?!api/|__/|assets/|icons/|sw.js|push-sw.js|workbox-|manifest.webmanifest).*)",
       "destination": "/index.html"
     }
+  ],
+  "headers": [
+    {
+      "source": "/voice-frame.html",
+      "headers": [
+        {
+          "key": "Document-Isolation-Policy",
+          "value": "isolate-and-require-corp"
+        }
+      ]
+    },
+    {
+      "source": "/assets/tts-worker-(.*)",
+      "headers": [
+        {
+          "key": "Document-Isolation-Policy",
+          "value": "isolate-and-require-corp"
+        }
+      ]
+    }
   ]
 }

@@ -988,3 +988,7 @@ html { -webkit-tap-highlight-color: transparent; }
 [dir="rtl"] .mbody .small:has(> bdi) { direction: ltr; text-align: right; }
 [dir="rtl"] .brand { direction: ltr; }
 .sline > .muted { unicode-bidi: plaintext; }
+/* a speaker button while its text is being made */
+.making { animation: making 0.9s ease-in-out infinite alternate; }
+@keyframes making { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .making { animation: none; opacity: 0.5; } }
