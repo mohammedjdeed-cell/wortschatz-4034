@@ -9,7 +9,7 @@ import { esc } from "./visuals.js";
 import { $, mainEl, announce } from "./util.js";
 import { PATIENTS, TOPICS, DOC_FIELDS, patientById, ageOf } from "./data/patients.js";
 import { listen, stopListening, cancelListen, listening, canListen } from "./speech.js";
-import { sayAs, hush, canSpeak, germanVoices } from "./voice.js";
+import { sayAs, hush, hasVoice } from "./voice.js";
 
 let H; // UI helpers from main.js
 export function initPatient(h) { H = h; }
@@ -34,7 +34,7 @@ let tick = 0, confirmEnd = false;
 
 const LEVEL = { unter: ["Noch unter der Bestehensgrenze", "bad"], knapp: ["Knapp an der Bestehensgrenze", "mid"], sicher: ["Über der Bestehensgrenze", "good"] };
 const errText = (code) => ({ auth: "Für das Gespräch mit dem KI-Patienten bitte anmelden.", limited: "Gerade zu viele Anfragen. Bitte in ein paar Minuten nochmal.", off: "Die KI ist auf diesem Server nicht eingerichtet." })[code] || "Keine Antwort bekommen. Bitte nochmal versuchen.";
-const hearable = () => canSpeak && germanVoices().length > 0;
+const hearable = hasVoice;
 const clock = (sec) => { const s = Math.max(0, LIMIT - sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 /* ---------- list of cases ---------- */

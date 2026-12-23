@@ -3,6 +3,7 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
   build: { target: "es2022", chunkSizeWarningLimit: 900 },
+  worker: { format: "es" }, // the voice worker (src/tts-worker.js) is a module
   plugins: [
     VitePWA({
       registerType: "autoUpdate",

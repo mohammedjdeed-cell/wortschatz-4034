@@ -9,6 +9,7 @@ import * as Learn from "./learn.js";
 import * as Saetze from "./saetze.js";
 import * as Patient from "./patient.js";
 import * as Voice from "./voice.js";
+import * as Neural from "./neural.js";
 import * as Atlas from "./atlas.js";
 import { search, norm } from "./search.js";
 import { readinessHTML } from "./readiness.js";
@@ -51,16 +52,42 @@ function setSync(s) {
 /* ---------- speech ---------- */
 let rate = lsGet("wz-rate") || 0.9;
 const speak = (t) => Voice.say(t, rate);
+document.addEventListener("pointerover", (e) => { const t = e.target.closest?.("[data-say]"); if (t) Voice.prepare(t.dataset.say, rate); });
 const SAMPLE = "Guten Tag. Seit wann haben Sie diese Beschwerden?";
 function voiceRow() {
   if (!Voice.canSpeak) return "";
   const list = Voice.germanVoices(); const cur = Voice.chosenVoice(); const gone = Voice.missingVoice();
-  if (!list.length) return `<li class="stack" id="voiceRow"><div class="lab"><b>Stimme</b><span>Auf diesem Gerät ist keine deutsche Stimme installiert. ${voiceTip()}</span></div></li>`;
-  const good = list.some(Voice.naturalLabel);
-  const info = [good ? "Natürliche Stimmen stehen oben (★)." : "Hier gibt es nur einfache Computerstimmen.", gone ? `„${esc(gone)}“ ist gerade nicht verfügbar, deshalb spricht „${esc(cur.name)}“.` : "", good && !isAndroid() ? "" : voiceTip()];
+  if (!list.length && !Neural.supported) return `<li class="stack" id="voiceRow"><div class="lab"><b>Stimme</b><span>Auf diesem Gerät ist keine deutsche Stimme installiert. ${voiceTip()}</span></div></li>`;
+  const own = !!cur?.builtin; const opt = (v, label) => `<option value="${esc(Voice.voiceKey(v))}" ${!gone && v === cur ? "selected" : ""}>${label}</option>`;
+  const info = own ? ["KI-Stimme, auf deinem Gerät erzeugt. Sie klingt in jedem Browser und in der Windows-App gleich."]
+    : [Neural.supported ? `Die natürlichen Stimmen der App klingen überall gleich. Beim ersten Auswählen werden einmal etwa ${Neural.SIZE_MB} MB geladen, am besten im WLAN.` : "", gone && cur ? `„${esc(gone)}“ ist gerade nicht verfügbar, deshalb spricht „${esc(cur.name)}“.` : "", Neural.supported ? "" : voiceTip(), !Neural.supported || !isAndroid() ? "" : "Bei den Stimmen des Geräts entscheidet die Android-Einstellung „Text-in-Sprache“."];
   return `<li class="stack" id="voiceRow"><div class="lab"><b>Stimme</b><span>${info.filter(Boolean).join(" ")}</span></div>
-    <div class="row"><select id="voiceSel" class="input fill" aria-label="Stimme">${gone ? `<option value="" selected disabled>${esc(gone)} (nicht verfügbar)</option>` : ""}${list.map((v) => `<option value="${esc(Voice.voiceKey(v))}" ${!gone && v === cur ? "selected" : ""}>${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div></li>`;
+    <div class="row"><select id="voiceSel" class="input fill" aria-label="Stimme">${gone || !cur ? `<option value="" selected disabled>${gone ? `${esc(gone)} (nicht verfügbar)` : "Stimme wählen"}</option>` : ""}${Neural.supported ? `<optgroup label="Natürliche Stimmen der App">${Neural.BUILTIN.map((v) => opt(v, `★ ${v.sid < 5 ? "Weiblich" : "Männlich"} ${(v.sid % 5) + 1}`)).join("")}</optgroup>` : ""}${list.length ? `<optgroup label="Stimmen dieses Geräts">${list.map((v) => opt(v, `${Voice.naturalLabel(v) ? "★ " : ""}${esc(v.name)} (${esc(v.lang)})`)).join("")}</optgroup>` : ""}</select><button class="btn" data-act="voiceTest">▶ Probe</button></div>
+    <div id="voiceLoad">${voiceLoad()}</div></li>`;
 }
+/** Download state and credits of the app's own voices. */
+function voiceLoad() {
+  const own = !!Voice.chosenVoice()?.builtin, st = Neural.state;
+  const credit = `<a href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noopener">Supertonic 3</a> von Supertone, <a href="https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE" target="_blank" rel="noopener">Lizenz OpenRAIL-M</a>`;
+  const del = Neural.stored() ? ` <button class="btn ghost" data-act="voiceDel">Vom Gerät löschen</button>` : "";
+  if (!own) return del ? `<div class="row between"><span class="small muted">Die natürlichen Stimmen sind gespeichert.</span>${del}</div>` : "";
+  if (st.status === "loading" && !Neural.stored()) return `<div class="small" role="status">Stimme wird geladen: ${st.pct} %. Bis dahin spricht die Stimme des Geräts.</div><progress class="fill" max="100" value="${st.pct}" aria-label="Stimme wird geladen"></progress>`;
+  if (st.status === "failed") return `<div class="row between"><span class="small" role="status">Die Stimme konnte nicht geladen werden. Prüfe die Verbindung und den freien Speicher.</span><button class="btn" data-act="voiceLoad">Nochmal</button></div>`;
+  if (st.status === "idle" && !Neural.stored()) return `<div class="row between"><span class="small">Die Stimme ist noch nicht vollständig geladen.</span><button class="btn" data-act="voiceLoad">Weiter laden</button></div>`;
+  return `<div class="row between"><span class="small muted">${credit}</span>${del}</div>`;
+}
+let voiceWait = false; // picked just now: play the sample when the download is done
+Neural.onState(() => {
+  if ($("voiceLoad")) $("voiceLoad").innerHTML = voiceLoad();
+  if (Neural.state.status === "ready" && voiceWait) { voiceWait = false; toast("Natürliche Stimme ist bereit"); if (view === "einstellungen") speak(SAMPLE); }
+});
+function pickVoice(key) {
+  Voice.setVoice(key); voiceTold = ""; const own = !!Voice.chosenVoice()?.builtin; const first = own && Neural.state.status !== "ready";
+  if (own) { Neural.unlock(); voiceWait = first; Neural.load(); } else { voiceWait = false; Neural.unload(); }
+  const row = $("voiceRow"); if (row) { row.outerHTML = voiceRow(); $("voiceSel").focus(); }
+  if (!first) speak(SAMPLE);
+}
+setTimeout(Voice.warmUp, 1500);
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 function voiceTip() {
   const ua = navigator.userAgent;
@@ -678,7 +705,7 @@ function hideTip() { $("tip").hidden = true; }
 document.addEventListener("pointerover", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) showTip(e, el.dataset.tip); });
 document.addEventListener("pointerout", (e) => { if (e.target.closest?.("[data-tip]")) hideTip(); });
 
-Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, toast, sentHTML, openWord });
+Learn.initLearn({ gloss, trW, isAr, spkBtn, speak, prepare: (t) => Voice.prepare(t, rate), toast, sentHTML, openWord });
 Saetze.initSaetze({ gloss, isAr, spkBtn, speak, toast });
 Patient.initPatient({ isAr, spkBtn, toast, rate: () => rate });
 Atlas.initAtlas({ gloss, isAr, spkBtn, speak, toast });
@@ -741,7 +768,7 @@ document.addEventListener("change", (e) => {
     toast(on ? `„${BY.get(r).w}“ als bekannt markiert – wird später einmal geprüft` : `„${BY.get(r).w}“ wieder im Karteikasten`);
   }
   if (e.target.id === "importFile") importBackup(e.target.files[0]);
-  if (e.target.id === "voiceSel") { Voice.setVoice(e.target.value); voiceTold = ""; const lab = $("voiceRow"); if (lab) { lab.outerHTML = voiceRow(); $("voiceSel").focus(); } speak(SAMPLE); }
+  if (e.target.id === "voiceSel") pickVoice(e.target.value);
   if (e.target.id === "pushHour") { push.hour = Number(e.target.value); cloud.pushHour(push.hour).then(() => { toast(`Erinnerung um ${push.hour} Uhr`); drawPush(); }).catch(() => toast("Nicht gespeichert – Verbindung?")); }
   if (e.target.dataset?.pi && mine.preview) { mine.preview[Number(e.target.dataset.pi)].checked = e.target.checked; renderPreview(); }
 });
@@ -825,6 +852,8 @@ document.addEventListener("click", async (e) => {
       }
       sync.stop(); await cloud.pushForget(); push = { loaded: false, on: false, hour: 18, busy: false, err: "" }; await cloud.signOut(); closeSheet(); St.replaceState(St.fresh()); lsSet(LS, St.S); toast("Abgemeldet"); render(); break;
     case "voiceTest": speak(SAMPLE); break;
+    case "voiceLoad": voiceWait = true; Neural.unlock(); Neural.load(); break;
+    case "voiceDel": await Neural.remove(); Voice.setVoice(""); $("voiceRow").outerHTML = voiceRow(); toast("Natürliche Stimmen gelöscht"); break;
     case "export": exportBackup(); break;
     case "tourStart": closeSheet(); startTour(); break;
     case "help": openSheet(helpHTML(view)); break;
