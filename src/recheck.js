@@ -1,6 +1,7 @@
 // "Kenne ich" check (#pruefen): a word the learner ticked as known is asked once on a later day (typed recall, or its
 // meaning for small words with vague translations). Right → confirmed (S.known = 2). Wrong → card box, unless the
 // learner insists; then it stays unconfirmed and comes back another day.
+import { tt } from "./i18n.js";
 import * as St from "./state.js";
 import { BY, WORDS } from "./state.js";
 import { icon } from "./icons.js";
@@ -30,29 +31,29 @@ export function renderRecheck() {
   const r = run.list[run.i];
   if (!r) return renderEnd();
   const w = BY.get(r); const q = (run.q ||= question(r)); const done = q.good !== undefined;
-  const head = `<div class="deckbar"><span><b>Kenne ich wirklich?</b> · ${run.i + 1}/${run.list.length}</span><a class="icon-btn exit" href="#heute" aria-label="Beenden" title="Beenden">${icon("x")}</a></div>`;
+  const head = `<div class="deckbar"><span><b>${tt("Kenne ich wirklich?")}</b> · ${run.i + 1}/${run.list.length}</span><a class="icon-btn exit" href="#heute" aria-label="${tt("Beenden")}" title="${tt("Beenden")}">${icon("x")}</a></div>`;
   const ask = q.kind === "type"
-    ? `<div class="panel qcard"><span class="lbl">${esc(posLabel(w))}${isNoun(w.p) ? " · mit Artikel" : ""}</span>${H.gloss(w, "gloss-big")}</div>
-      <form id="chkForm" class="typeform" autocomplete="off"><input id="chkIn" class="input big" lang="de" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Deutsches Wort" placeholder="${isNoun(w.p) ? "z. B. der Tisch" : "Deutsches Wort"}" ${done ? "disabled" : ""} value="${esc(q.input || "")}">
-        ${done ? "" : `<div class="umlauts">${["ä", "ö", "ü", "ß"].map((c) => `<button type="button" class="btn" data-chk-ins="${c}">${c}</button>`).join("")}<button class="btn primary" type="submit">Prüfen</button></div>`}</form>
-      ${done ? "" : `<div class="row center"><button class="btn ghost" data-chk="skip">Weiß ich nicht</button></div>`}`
-    : `<div class="panel qcard"><span class="lbl">Was bedeutet …</span><div class="word qword">${wordHTML(w)}</div></div>
+    ? `<div class="panel qcard"><span class="lbl">${esc(posLabel(w))}${isNoun(w.p) ? tt(" · mit Artikel") : ""}</span>${H.gloss(w, "gloss-big")}</div>
+      <form id="chkForm" class="typeform" autocomplete="off"><input id="chkIn" class="input big" lang="de" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${tt("Deutsches Wort")}" placeholder="${isNoun(w.p) ? tt("z. B. der Tisch") : tt("Deutsches Wort")}" ${done ? "disabled" : ""} value="${esc(q.input || "")}">
+        ${done ? "" : `<div class="umlauts">${["ä", "ö", "ü", "ß"].map((c) => `<button type="button" class="btn" data-chk-ins="${c}">${c}</button>`).join("")}<button class="btn primary" type="submit">${tt("Prüfen")}</button></div>`}</form>
+      ${done ? "" : `<div class="row center"><button class="btn ghost" data-chk="skip">${tt("Weiß ich nicht")}</button></div>`}`
+    : `<div class="panel qcard"><span class="lbl">${tt("Was bedeutet …")}</span><div class="word qword">${wordHTML(w)}</div></div>
       <div class="opts">${q.opts.map((o, k) => `<button class="opt${done ? (o === r ? " right" : o === q.sel ? " wrong" : "") : ""}" data-chk-opt="${k}" ${done ? "disabled" : ""}><span class="kbd">${k + 1}</span>${H.gloss(BY.get(o))}</button>`).join("")}</div>`;
-  const res = !done ? "" : `<div class="panel pad tres ${q.good ? "good" : "bad"}"><b>${q.good ? "Sitzt!" : "Noch nicht sicher"}</b><div class="row gap-s"><span class="word">${wordHTML(w)}</span>${H.spkBtn(sayText(w))}</div>${H.sentHTML(r, { full: false })}</div>
-    <div class="answer">${q.good ? `<span></span><button class="btn primary" data-chk="ok">Weiter</button>` : `<button class="btn" data-chk="later">Kannte ich doch</button><button class="btn primary" data-chk="learn">In den Karteikasten</button>`}</div>`;
+  const res = !done ? "" : `<div class="panel pad tres ${q.good ? "good" : "bad"}"><b>${q.good ? tt("Sitzt!") : tt("Noch nicht sicher")}</b><div class="row gap-s"><span class="word">${wordHTML(w)}</span>${H.spkBtn(sayText(w))}</div>${H.sentHTML(r, { full: false })}</div>
+    <div class="answer">${q.good ? `<span></span><button class="btn primary" data-chk="ok">${tt("Weiter")}</button>` : `<button class="btn" data-chk="later">${tt("Kannte ich doch")}</button><button class="btn primary" data-chk="learn">${tt("In den Karteikasten")}</button>`}</div>`;
   main().innerHTML = `<div class="deck">${head}${ask}${res}</div>`;
   (done ? document.querySelector(".answer .primary") : $("chkIn"))?.focus();
 }
 function renderEnd() {
   const n = run.list.length;
-  if (!n) { main().innerHTML = `<div class="deck"><div class="panel empty"><h2>Nichts zu prüfen</h2><p>Wörter, die du mit „Kenne ich“ markierst, werden an einem späteren Tag einmal abgefragt.</p><a class="btn primary" href="#heute">Heute</a></div></div>`; return; }
-  main().innerHTML = resultHTML({ emoji: scoreEmoji(run.ok, n), title: "Bekannte Wörter geprüft", ok: run.ok, total: n, from: "#pruefen",
-    text: run.back.length ? "Diese Wörter liegen jetzt im Karteikasten:" : "",
+  if (!n) { main().innerHTML = `<div class="deck"><div class="panel empty"><h2>${tt("Nichts zu prüfen")}</h2><p>${tt("Wörter, die du mit „Kenne ich“ markierst, werden an einem späteren Tag einmal abgefragt.")}</p><a class="btn primary" href="#heute">${tt("Heute")}</a></div></div>`; return; }
+  main().innerHTML = resultHTML({ emoji: scoreEmoji(run.ok, n), title: tt("Bekannte Wörter geprüft"), ok: run.ok, total: n, from: "#pruefen",
+    text: run.back.length ? tt("Diese Wörter liegen jetzt im Karteikasten:") : "",
     extra: run.back.length ? `<div class="chips-list">${run.back.map((r) => `<button class="chipbtn" data-open="${r}">${wordHTML(BY.get(r))}</button>`).join("")}</div>` : "",
-    actions: `${St.toCheck(1).length ? `<button class="btn" data-chk="more">${St.CHECKS} weitere prüfen</button>` : ""}<a class="btn primary" href="#heute">Fertig</a>` });
+    actions: `${St.toCheck(1).length ? `<button class="btn" data-chk="more">${tt`${St.CHECKS} weitere prüfen`}</button>` : ""}<a class="btn primary" href="#heute">${tt("Fertig")}</a>` });
 }
 function judge(good) {
-  const r = run.list[run.i]; run.q.good = good; vib(good ? 15 : [30, 40, 30]); announce(good ? "Richtig" : `Richtig wäre: ${sayText(BY.get(r))}`);
+  const r = run.list[run.i]; run.q.good = good; vib(good ? 15 : [30, 40, 30]); announce(good ? tt("Richtig") : tt`Richtig wäre: ${sayText(BY.get(r))}`);
   H.speak(sayText(BY.get(r))); renderRecheck();
 }
 export function onClick(t) {

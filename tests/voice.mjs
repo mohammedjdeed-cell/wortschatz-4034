@@ -9,7 +9,7 @@ const page = await (await b.newContext({ viewport: { width: 412, height: 915 }, 
 const errs = []; page.on("pageerror", (e) => errs.push(e.message));
 await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
 await page.addInitScript(() => {
-  localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0");
+  localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0");
   const V = (name, lang, local = true) => ({ name, lang, voiceURI: name, localService: local, default: false });
   const list = [V("Microsoft Hedda - German (Germany)", "de-DE"), V("eSpeak German", "de"), V("Microsoft Katja Online (Natural) - German (Germany)", "de-DE", false), V("Google Deutsch", "de-DE", false), V("Microsoft Jan Online (Natural) - German (Austria)", "de-AT", false), V("Google US English", "en-US", false)];
   window.__spoken = []; window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
@@ -36,7 +36,7 @@ async function fake({ list, late = [], delay = 0, broken = "", silent = "", save
   const pg = await (await b.newContext({ serviceWorkers: "block" })).newPage(); pg.on("pageerror", (e) => errs.push(e.message));
   await pg.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
   await pg.addInitScript(({ list, late, delay, broken, silent, saved }) => {
-    localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); if (saved && !localStorage.getItem("wz-voice")) localStorage.setItem("wz-voice", saved);
+    localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); if (saved && !localStorage.getItem("wz-voice")) localStorage.setItem("wz-voice", saved);
     const V = ([name, lang, uri]) => ({ name, lang, voiceURI: uri || name, localService: !/Online|Google/.test(name) });
     let now = list.map(V); const later = [...list, ...late].map(V); window.__spoken = []; let changed;
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };

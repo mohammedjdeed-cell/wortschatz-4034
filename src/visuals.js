@@ -1,4 +1,5 @@
 // Visual representations of words: emoji tiles, preposition diagrams, number dots, gender colouring, photos, frequency meter.
+import { tt } from "./i18n.js";
 import EMOJI from "./data/emoji.json";
 import { SENT } from "./ai.js";
 
@@ -7,7 +8,7 @@ export const keyOf = (w) => w.w.split(/[,(]/)[0].trim();
 export const POS = { phrase: "Ausdruck", verb: "Verb", adj: "Adjektiv", adv: "Adverb", pron: "Pronomen", prep: "Präposition", conj: "Konjunktion", part: "Partikel", num: "Zahlwort", art: "Artikel", interj: "Interjektion", aux: "Hilfsverb" };
 export const isNoun = (p) => /^(der|die|das)/.test(p) && !/art$/.test(p);
 export const gender = (p) => { const a = p.split(",")[0].trim(); return a === "der" || a === "die" || a === "das" ? a : ""; };
-export const posLabel = (w) => (isNoun(w.p) ? "Nomen" : POS[w.p] || w.p);
+export const posLabel = (w) => (isNoun(w.p) ? tt("Nomen") : tt(POS[w.p] || w.p));
 export function wordHTML(w) {
   if (isNoun(w.p)) return `<span class="art g-${gender(w.p)}">${esc(w.p)}</span> <span>${esc(w.w)}</span>`;
   return `<span>${esc(w.w)}</span>`;
@@ -99,8 +100,8 @@ export function tile(w, size = "", { photo = false } = {}) {
 /* ---------- frequency meter ---------- */
 export function freqHTML(r) {
   const pct = Math.max(2, 100 - (Math.log(r) / Math.log(4034)) * 100);
-  const top = r <= 100 ? "Top 100" : r <= 500 ? "Top 500" : r <= 1000 ? "Top 1000" : r <= 2000 ? "Top 2000" : "Top 4034";
-  return `<div class="freq" title="Häufigkeitsrang #${r}"><span class="bar"><i style="width:${pct.toFixed(0)}%"></i></span><span>${top}</span></div>`;
+  const top = r <= 100 ? tt("Top 100") : r <= 500 ? tt("Top 500") : r <= 1000 ? tt("Top 1000") : r <= 2000 ? tt("Top 2000") : tt("Top 4034");
+  return `<div class="freq" title="${tt`Häufigkeitsrang #${r}`}"><span class="bar"><i style="width:${pct.toFixed(0)}%"></i></span><span>${top}</span></div>`;
 }
 
 /* ---------- Wikipedia photos for nouns (lazy, cached) ---------- */

@@ -17,7 +17,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
     await r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items }) });
   });
   await page.route(/wikipedia|wikimedia/, (r) => r.abort());
-  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); speechSynthesis.speak = () => {}; });
+  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); speechSynthesis.speak = () => {}; });
   await page.goto(APP); await page.click('[data-start="900"]');
   await page.goto(APP + "#thema/medizin");
   const uid = await page.getAttribute("[data-unit]", "data-unit");

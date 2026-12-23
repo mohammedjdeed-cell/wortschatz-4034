@@ -9,7 +9,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   const page = await (await b.newContext(opts)).newPage();
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
-  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); });
+  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); });
   const state = () => page.evaluate(() => JSON.parse(localStorage.getItem("wz4034")));
   const patch = async (fn, arg) => { await page.evaluate(([src, x]) => { const s = JSON.parse(localStorage.getItem("wz4034")); new Function("s", "x", `(${src})(s, x)`)(s, x); localStorage.setItem("wz4034", JSON.stringify(s)); }, [fn.toString(), arg]); await page.reload(); await page.waitForTimeout(200); };
   await page.goto(APP); await page.click('[data-start="1600"]');

@@ -11,7 +11,7 @@ async function check(name, state, fn, { errors = 0, clock = false } = {}) {
   const page = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   page.ai = () => ({ status: 503, body: "{}" }); page.calls = 0;
   await page.route("**/api/sentences", (r) => { page.calls++; r.fulfill({ contentType: "application/json", ...page.ai() }); }); await page.route(/wikipedia|fonts\.g/, (r) => r.abort());
-  await page.addInitScript((s) => { if (!localStorage.getItem("wz4034")) { localStorage.setItem("wz4034", JSON.stringify(s)); localStorage.setItem("wz-tour", "1"); } }, state);
+  await page.addInitScript((s) => { if (!localStorage.getItem("wz4034")) { localStorage.setItem("wz4034", JSON.stringify(s)); localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); } }, state);
   if (clock) await page.clock.install();
   page.open = async (h) => { if (page.url() === "about:blank") await page.goto(APP + "#" + h); else await page.evaluate((x) => (location.hash = x), h); await page.waitForTimeout(250); };
   page.saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("wz4034")));

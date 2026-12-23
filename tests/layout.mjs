@@ -10,7 +10,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 360, height: 780 }, i
   const p = await (await b.newContext(opts)).newPage();
   await p.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
   await p.route(/wikipedia|wikimedia/, (r) => r.abort());
-  await p.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); });
+  await p.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); });
   await p.goto(APP); await p.click('[data-start="400"]');
   for (const v of VIEWS) {
     await p.goto(APP + "#" + v); await p.waitForTimeout(200);

@@ -1,4 +1,5 @@
 // Learning state + spaced repetition (FSRS; ported from the original single-file Leitner app, extended with streak/history/XP).
+import { tt, tn } from "./i18n.js";
 import RAW from "./data/words.json";
 import AR from "./data/ar.json";
 import { themeOrder, PACK_WORDS, setUserThemes } from "./themes.js";
@@ -23,10 +24,11 @@ const fmt = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.g
 export const today = () => fmt(new Date());
 export const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return fmt(new Date(y, m - 1, d + n)); };
 
+// lang: translation of the words (en/ar); ui: language of the app itself (de/en/ar, "" = never chosen)
 export const fresh = () => ({
   v: 2, start: 0, cursor: 1, goal: 10, known: {}, learn: {}, today: { date: "", ranks: [] },
   hist: {}, streak: { n: 0, last: "" }, xp: 0, updated: 0, rev: 0, // rev: cloud revision this copy is based on (sync.js)
-  lang: "en", custom: {}, nextCustom: CUSTOM_BASE,
+  lang: "en", ui: "", custom: {}, nextCustom: CUSTOM_BASE,
   path: { mode: "freq", theme: "" }, themes: {},
   board: { visible: false, name: "" }, // leaderboard opt-in + display name
   quizDay: "", // last day a quiz or lesson was finished (today's plan)
@@ -138,7 +140,7 @@ function store(L, c) {
 export function preview(r) {
   const L = S.learn[r]; if (!L) return {}; const now = new Date(); const rec = F.repeat(cardOf(L, now), now); const out = {};
   for (const [g] of GRADES) { const due = rec[g].card.due; const days = Math.round((due - now) / DAY); const mins = Math.round((due - now) / 60000);
-    out[g] = { days, label: days >= 1 ? (days >= 60 ? `${Math.round(days / 30)} Mon.` : `${days} ${days === 1 ? "Tag" : "Tage"}`) : mins < 60 ? "gleich" : "heute" }; }
+    out[g] = { days, label: days >= 1 ? (days >= 60 ? tt`${Math.round(days / 30)} Mon.` : `${days} ${tn(days, "Tag", "Tage")}`) : mins < 60 ? tt("gleich") : tt("heute") }; }
   return out;
 }
 /** Grade a card: true/false (Gut/Nochmal) or 1–4 (Nochmal/Schwer/Gut/Leicht). */

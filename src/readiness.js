@@ -2,6 +2,7 @@
 // Teil 1 Arzt-Patienten-Gespräch · Teil 2 Dokumentation · Teil 3 Arzt-Arzt-Gespräch, plus the Fachbegriffe of the atlas.
 // Knowing words is only half of a part; the other half is doing it: finished patient simulations (S.sim). What the app
 // cannot train (the talk with colleagues) stays at zero, so the score never promises more than was practised.
+import { tt } from "./i18n.js";
 import * as St from "./state.js";
 import { PACKS } from "./themes.js";
 import PATTERNS from "./data/patterns.json";
@@ -31,15 +32,15 @@ export function readiness() {
     const pct = Math.round(((words.length ? w / words.length : 0) * 0.35 + (pats.length ? q / pats.length : 0) * 0.15 + sim * 0.5) * 100);
     const trained = hasSim && p.sim;
     return { ...p, pct, href: trained && last.length < RUNS ? "#patient" : "#thema/fsp-arzt",
-      detail: `${w}/${words.length} Wörter sicher · ${q}/${pats.length} Satzmuster · ${trained ? `${last.length}/${RUNS} ${p.simName}` : `${p.simName}: übt die App nicht`}` };
+      detail: `${tt`${w}/${words.length} Wörter sicher · ${q}/${pats.length} Satzmuster ·`} ${trained ? `${last.length}/${RUNS} ${tt(p.simName)}` : tt`${tt(p.simName)}: übt die App nicht`}` };
   });
   const a = ATLAS.terms.filter((t) => (St.S.atlas || {})[t.id] === 2).length, at = ATLAS.terms.length;
-  parts.push({ id: "fb", title: "Fachbegriffe", pct: Math.round((a / at) * 100), detail: `${a}/${at} im Quiz richtig`, href: "#atlas/quiz" });
+  parts.push({ id: "fb", title: "Fachbegriffe", pct: Math.round((a / at) * 100), detail: tt`${a}/${at} im Quiz richtig`, href: "#atlas/quiz" });
   return { parts, total: Math.round(parts.reduce((s, p) => s + p.pct, 0) / parts.length) };
 }
 export function readinessHTML() {
   const { parts, total } = readiness();
-  return `<section class="panel pad ready"><div class="panel-head"><h2>FSP-Bereitschaft</h2><span class="mono strong">${total} %</span></div>
-    <ul class="readylist">${parts.map((p) => `<li><a href="${p.href}"><span class="fill"><b>${p.title}</b><span class="small muted">${p.detail}</span></span><span class="mono">${p.pct} %</span></a><div class="meter"><i style="width:${p.pct}%"></i></div></li>`).join("")}</ul>
-    <p class="small muted m0">Zählt nur, was geprüft ist. Teil 1 bis 3: 35 % Wörter, 15 % Satzmuster, 50 % Sprechen und Schreiben (deine letzten ${RUNS} Simulationen, von der KI eingeschätzt). Kein Prüfungsergebnis: Das Gespräch unter Kollegen musst du außerhalb der App üben.</p></section>`;
+  return `<section class="panel pad ready"><div class="panel-head"><h2>${tt("FSP-Bereitschaft")}</h2><span class="mono strong">${total} %</span></div>
+    <ul class="readylist">${parts.map((p) => `<li><a href="${p.href}"><span class="fill"><b>${tt(p.title)}</b><span class="small muted">${p.detail}</span></span><span class="mono">${p.pct} %</span></a><div class="meter"><i style="width:${p.pct}%"></i></div></li>`).join("")}</ul>
+    <p class="small muted m0">${tt`Zählt nur, was geprüft ist. Teil 1 bis 3: 35 % Wörter, 15 % Satzmuster, 50 % Sprechen und Schreiben (deine letzten ${RUNS} Simulationen, von der KI eingeschätzt). Kein Prüfungsergebnis: Das Gespräch unter Kollegen musst du außerhalb der App üben.`}</p></section>`;
 }

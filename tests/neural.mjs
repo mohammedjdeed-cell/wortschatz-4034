@@ -12,7 +12,7 @@ async function open({ fake = true, ls = {} } = {}) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); const page = await ctx.newPage(); page.on("pageerror", (e) => errs.push(e.message));
   await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
   await page.addInitScript(({ fake, ls }) => {
-    if (!localStorage.getItem("wz-tour")) { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); for (const k in ls) localStorage.setItem(k, ls[k]); }
+    if (!localStorage.getItem("wz-tour")) { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); for (const k in ls) localStorage.setItem(k, ls[k]); }
     window.__device = []; window.__made = []; window.__played = [];
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
     speechSynthesis.getVoices = () => [{ name: "Microsoft Hedda", lang: "de-DE", voiceURI: "Hedda", localService: true }];
