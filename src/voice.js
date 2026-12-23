@@ -1,6 +1,8 @@
 // German text-to-speech with the most natural voice the device offers (browser Web Speech API, free, works offline for local voices).
 // Neural voices (Edge "Natural"/"Online", Google network voices, Apple "Premium/Enhanced") sound far better than the default
 // compact voices, but browsers list them in arbitrary order. We rank them, and the learner can pick one in Fortschritt.
+// Besides those there are the app's own natural voices (src/neural.js), which the learner downloads once by picking one.
+import * as Neural from "./neural.js";
 const LS = "wz-voice";
 export const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 let voices = [];
@@ -36,13 +38,15 @@ export const voiceKey = (v) => JSON.stringify([v.voiceURI, v.name, v.lang]);
 function saved() { try { return localStorage.getItem(LS) || ""; } catch { return ""; } }
 function savedVoice() {
   const id = saved(); if (!id) return null;
-  return voices.find((v) => voiceKey(v) === id) || voices.find((v) => v.voiceURI === id) || null; // plain voiceURI: saved before December 2026
+  return (Neural.supported && Neural.BUILTIN.find((v) => voiceKey(v) === id)) || voices.find((v) => voiceKey(v) === id) || voices.find((v) => v.voiceURI === id) || null; // plain voiceURI: saved before December 2026
 }
 /** Name of the picked voice while the browser does not offer it (offline, or its list is not complete yet), else "". */
 export function missingVoice() {
   const id = saved(); if (!id || savedVoice()) return "";
   try { return JSON.parse(id)[1] || id; } catch { return id; }
 }
+/** Can this device read German aloud? */
+export const hasVoice = () => canSpeak && (voices.length > 0 || (!!chosenVoice()?.builtin && Neural.stored()));
 export const chosenVoice = () => savedVoice() || germanVoices()[0] || null;
 export function setVoice(key) { try { if (key) localStorage.setItem(LS, key); else localStorage.removeItem(LS); } catch {} }
 
@@ -66,7 +70,7 @@ function whenListed(go) {
 
 function play(text, rate, pick, onend) {
   if (!canSpeak || !text) return;
-  const me = ++job;
+  const me = ++job; Neural.stop();
   const busy = speechSynthesis.speaking || speechSynthesis.pending;
   speechSynthesis.cancel();
   const attempt = (v, retries) => {
@@ -93,6 +97,14 @@ function play(text, rate, pick, onend) {
     if (v?.localService === false) timer = setTimeout(() => { retries = 0; failed(); }, START_MS);
     try { speechSynthesis.speak(u); } catch { failed(); }
   };
+  const own = pick();
+  if (own?.builtin) {
+    const device = () => germanVoices()[0] || null;
+    if (Neural.state.status === "ready" || Neural.stored()) {
+      return Neural.speak(own, text, rate, { onend, onfail: () => { if (me !== job) return; const d = device(); problem(own.name, d?.name || "Standardstimme"); attempt(d, 1); } });
+    }
+    return attempt(device(), 1); // still downloading
+  }
   const go = () => whenListed(() => attempt(pick(), 1));
   if (busy) setTimeout(go, 60); else go(); // speak() right after cancel() of a running text can be swallowed
 }
@@ -104,9 +116,14 @@ const MALE = /conrad|killian|florian|bernd|christoph|kasper|klaus|ralf|stefan|jo
 /** The learner's own voice, unless it is clearly of the other sex and an equally natural one of the right sex exists. */
 export function voiceFor(sex) {
   const own = chosenVoice(); const [want, other] = sex === "m" ? [MALE, FEMALE] : [FEMALE, MALE];
+  if (own?.builtin) return want.test(own.name) ? own : Neural.otherSex(own);
   if (own && (want.test(own.name) || (naturalLabel(own) && !other.test(own.name)))) return own;
   const v = germanVoices().find((x) => want.test(x.name));
   return v && (naturalLabel(v) || !own || !naturalLabel(own)) ? v : own;
 }
 export const sayAs = (sex, text, { rate = 1, onend } = {}) => play(text, rate, () => voiceFor(sex), onend);
-export function hush() { job++; current = null; if (canSpeak) try { speechSynthesis.cancel(); } catch {} }
+export function hush() { job++; current = null; Neural.stop(); if (canSpeak) try { speechSynthesis.cancel(); } catch {} }
+/** At start: get a picked built-in voice ready, so the first word does not wait for it. */
+export function warmUp() { if (chosenVoice()?.builtin && Neural.stored()) Neural.load(); }
+/** This text is probably needed next. */
+export function prepare(text, rate = 0.9) { const v = chosenVoice(); if (v?.builtin) Neural.prepare(v, text, rate); }

@@ -21,7 +21,7 @@ await page.click(".wrow [data-say]");
 let last = await page.evaluate(() => window.__spoken.at(-1));
 assert.match(last, /^Microsoft Katja Online \(Natural\)/, "best voice by default: " + last);
 await page.goto(APP + "#einstellungen"); await page.waitForTimeout(200);
-const opts = await page.$$eval("#voiceSel option", (x) => x.map((o) => o.textContent));
+const opts = await page.$$eval("#voiceSel optgroup:last-of-type option", (x) => x.map((o) => o.textContent));
 console.log("picker:", opts.join(" | "));
 assert.equal(opts.length, 5, "only German voices"); assert.ok(opts[0].startsWith("★ Microsoft Katja") && opts.at(-1).includes("eSpeak"));
 const pick = (pg, label) => pg.$eval("#voiceSel", (el, l) => { el.value = [...el.options].find((o) => o.textContent.includes(l)).value; el.dispatchEvent(new Event("change", { bubbles: true })); }, label);
@@ -57,7 +57,7 @@ const label = (pg) => pg.$eval("#voiceSel", (x) => x.selectedOptions[0].textCont
 { // saved natural voice arrives late: the picker says so, then refreshes by itself
   const pg = await fake({ list: [HEDDA], late: [KATJA, SERA], saved: SERA[0] });
   assert.match(await label(pg), /Seraphina.*nicht verfügbar/, "missing choice is shown, not replaced silently");
-  await pg.evaluate(() => window.__arrive()); assert.match(await label(pg), /^★ Microsoft Seraphina/, "picker refreshes"); assert.equal(await pg.locator("#voiceSel option").count(), 3);
+  await pg.evaluate(() => window.__arrive()); assert.match(await label(pg), /^★ Microsoft Seraphina/, "picker refreshes"); assert.equal(await pg.locator("#voiceSel optgroup:last-of-type option").count(), 3);
   await pg.click('[data-act="voiceTest"]'); assert.match((await heard(pg)).at(-1), /Seraphina/); await pg.context().close();
 }
 { // the first word waits for the list instead of using the robotic voice
@@ -77,7 +77,7 @@ for (const how of ["broken", "silent"]) { // online voice fails or never starts:
 }
 { // Edge 150: nameless entries are left out
   const pg = await fake({ list: [HEDDA, ["Microsoft undefined Online (Natural) - undefined", "de-DE"]] });
-  assert.equal(await pg.locator("#voiceSel option").count(), 1); assert.match(await pg.textContent("#voiceRow"), /nur einfache Computerstimmen/); await pg.context().close();
+  assert.equal(await pg.locator("#voiceSel optgroup:last-of-type option").count(), 1); assert.doesNotMatch(await pg.textContent("#voiceRow"), /undefined/); await pg.context().close();
 }
 assert.deepEqual(errs, []);
 await b.close();

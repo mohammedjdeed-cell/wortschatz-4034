@@ -332,6 +332,7 @@ export function renderLektion(uid) {
       <div class="answer"><button class="btn" data-act="lesPrev" ${les.k ? "" : "disabled"}>← Zurück</button><button class="btn primary" data-act="lesNext">${last ? "Zum Quiz →" : "Weiter →"}</button></div>
       ${les.k === 0 ? `<button class="btn ghost" data-act="lesSkip">Gleich zum Quiz</button>` : ""}</div>`;
     attachPhotos(main()); if (!les.spoken?.[les.k]) { (les.spoken ||= {})[les.k] = 1; H.speak(sayText(w)); }
+    if (!last) H.prepare(sayText(BY.get(les.intro[les.k + 1])));
     return;
   }
   if (les.phase === "quiz") {
