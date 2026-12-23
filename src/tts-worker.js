@@ -17,7 +17,8 @@ const FILES = {
 };
 const TOTAL = Object.values(FILES).reduce((s, f) => s + f.size, 0);
 const CACHE = "wz-stimme-1";
-const RATE = 44100, CHUNK = 512 * 6, DIM = 144, STEPS = 8;
+const RATE = 44100, CHUNK = 512 * 6, DIM = 144;
+const STEPS = 4; // time grows with it: 8 sound slightly cleaner but took 2.5 s for one word on a laptop
 
 /* ---------- download ---------- */
 let have = 0;
@@ -84,7 +85,7 @@ export function clean(t) {
 }
 /** Long texts are spoken sentence by sentence, so the first one is heard early. "Dr. Meier" and "z. B." stay together. */
 export function pieces(t) {
-  if (t.length <= 90) return [t];
+  if (t.length <= 45) return [t];
   const out = [];
   for (const p of t.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ"„])/)) {
     const last = out.at(-1);
