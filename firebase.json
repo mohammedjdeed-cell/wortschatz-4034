@@ -5,6 +5,8 @@
     "rewrites": [{ "source": "**", "destination": "/index.html" }],
     "headers": [
       { "source": "/assets/**", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+      { "source": "/voice-frame.html", "headers": [{ "key": "Document-Isolation-Policy", "value": "isolate-and-require-corp" }] },
+      { "source": "/assets/tts-worker-*", "headers": [{ "key": "Document-Isolation-Policy", "value": "isolate-and-require-corp" }] },
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ]
   },

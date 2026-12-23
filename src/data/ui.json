@@ -7,6 +7,8 @@
  "Stimme wählen": ["Choose a voice", "اختر صوتًا"],
  "Weiblich": ["Female", "صوت نسائي"],
  "Männlich": ["Male", "صوت رجالي"],
+ "Die natürliche Stimme ist noch nicht geladen. Es spricht die Stimme des Geräts.": ["The natural voice isn’t downloaded yet. The device voice is speaking.", "لم يُنزَّل الصوت الطبيعي بعد. يُستخدم صوت الجهاز."],
+ "Die Probe konnte nicht geladen werden – Verbindung?": ["The sample couldn’t be loaded. Check your connection.", "تعذّر تحميل العيّنة. تحقّق من الاتصال."],
  "Natürliche Stimme ist bereit": ["Natural voice is ready", "الصوت الطبيعي جاهز"],
  "Auf Android bestimmt das System, welche Stimme spricht: Android-Einstellungen → Text-in-Sprache → bevorzugte Engine „Google“ → Deutsch (Deutschland) → natürliche Stimme wählen und herunterladen.": ["On Android the system decides which voice speaks: Android settings → Text-to-speech → preferred engine “Google” → German (Germany) → choose and download a natural voice.", "على أندرويد يحدد النظام الصوت المستخدم: إعدادات أندرويد ← تحويل النص إلى كلام ← المحرك المفضل «Google» ← الألمانية (ألمانيا) ← اختر صوتًا طبيعيًا ونزّله."],
  "Tipp: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch → eine „Premium“- oder „Erweitert“-Stimme laden.": ["Tip: Settings → Accessibility → Spoken Content → Voices → German → download a “Premium” or “Enhanced” voice.", "نصيحة: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← الألمانية ← نزّل صوتًا من نوع «Premium» أو «Enhanced»."],

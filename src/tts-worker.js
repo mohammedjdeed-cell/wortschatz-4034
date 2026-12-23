@@ -32,7 +32,8 @@ function decode(js) {
 }
 async function part(path) {
   let err;
-  for (const base of [...CDN, CDN[0]]) {
+  for (const [i, base] of [...CDN, ...CDN].entries()) { // a short network drop must not end a long download
+    if (i > 1) await new Promise((r) => setTimeout(r, 2000 * i));
     try { const r = await fetch(base + path); if (!r.ok) throw new Error("HTTP " + r.status); return decode(await r.text()); } catch (e) { err = e; }
   }
   throw err;
@@ -66,7 +67,7 @@ async function wasm(cache) {
 let S = null;
 async function load() {
   const cache = await caches.open(CACHE).catch(() => null);
-  ort.env.wasm.numThreads = 1; // more need cross-origin isolation, which the Google sign-in window does not allow
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2))) : 1; // isolated: see public/voice-frame.html
   ort.env.wasm.wasmBinary = await wasm(cache);
   const session = async (key) => ort.InferenceSession.create(await file(key, cache), { executionProviders: ["wasm"] });
   const s = {}; // one after the other keeps the memory peak low on phones
@@ -118,7 +119,8 @@ async function synth(text, sid, speed, alive) {
 /* ---------- messages ---------- */
 let newest = 0, loading = null, queue = Promise.resolve();
 const init = () => (loading ||= load().then(() => postMessage({ type: "ready" }), (e) => { loading = null; have = 0; postMessage({ type: "failed", error: String(e?.message || e) }); throw e; }));
-if (typeof WorkerGlobalScope !== "undefined") self.onmessage = ({ data: m }) => {
+// onnxruntime starts this same file again for its helper threads; those have their own handler
+if (typeof WorkerGlobalScope !== "undefined" && !self.name?.startsWith("em-pthread")) self.onmessage = ({ data: m }) => {
   if (m.type === "load") return void init().catch(() => {});
   if (m.type === "stop") { newest = -1; return; }
   if (m.type === "ahead") { // likely needed next: made only while nothing else is asked for

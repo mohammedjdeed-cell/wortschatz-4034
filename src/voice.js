@@ -52,7 +52,7 @@ export function setVoice(key) { try { if (key) localStorage.setItem(LS, key); el
 
 /* ---------- speaking ---------- */
 let problem = () => {};
-/** fn(name of the voice that failed, name of the voice used instead) */
+/** fn(name of the voice that failed, name of the voice used instead, true: not downloaded yet) */
 export const onVoiceProblem = (fn) => { problem = fn; };
 let job = 0;      // newest request; events of older ones are ignored
 let current = null; // keep a reference: Chrome can drop an utterance (and its end event) that nobody holds
@@ -103,12 +103,21 @@ function play(text, rate, pick, onend) {
     if (Neural.state.status === "ready" || Neural.stored()) {
       return Neural.speak(own, text, rate, { onend, onfail: () => { if (me !== job) return; const d = device(); problem(own.name, d?.name || "Standardstimme"); attempt(d, 1); } });
     }
-    return attempt(device(), 1); // still downloading
+    const d = device(); problem(own.name, d?.name || "Standardstimme", true); return attempt(d, 1); // not downloaded yet
   }
   const go = () => whenListed(() => attempt(pick(), 1));
   if (busy) setTimeout(go, 60); else go(); // speak() right after cancel() of a running text can be swallowed
 }
 export const say = (text, rate = 0.9) => play(text, rate, chosenVoice);
+
+/** The sample sentence with the picked voice; false when a built-in one has no sample and is not loaded. */
+export async function sample(text, rate) {
+  const v = chosenVoice(); if (!v?.builtin) return say(text, rate), true;
+  job++; if (canSpeak) speechSynthesis.cancel();
+  if (await Neural.sample(v)) return true;
+  if (Neural.state.status !== "ready") return false;
+  say(text, rate); return true;
+}
 
 /* ---------- a patient's voice (spoken simulation) ---------- */
 const FEMALE = /katja|seraphina|amala|elke|gisela|klarissa|louisa|maja|tanja|hedda|anna|petra|helena|marlene|vicki|female|weiblich|frau/i;
@@ -123,7 +132,7 @@ export function voiceFor(sex) {
 }
 export const sayAs = (sex, text, { rate = 1, onend } = {}) => play(text, rate, () => voiceFor(sex), onend);
 export function hush() { job++; current = null; Neural.stop(); if (canSpeak) try { speechSynthesis.cancel(); } catch {} }
-/** At start: get a picked built-in voice ready, so the first word does not wait for it. */
-export function warmUp() { if (chosenVoice()?.builtin && Neural.stored()) Neural.load(); }
+/** At start: get a picked built-in voice ready, so the first word does not wait for it. Goes on with an interrupted download. */
+export function warmUp() { if (chosenVoice()?.builtin) Neural.load(); }
 /** This text is probably needed next. */
 export function prepare(text, rate = 0.9) { const v = chosenVoice(); if (v?.builtin) Neural.prepare(v, text, rate); }

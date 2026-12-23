@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Hidden frame for the voice worker. It is served with Document-Isolation-Policy (vercel.json, firebase.json), which lets the
+     worker use several processor cores. The app page itself stays without it, because the Google sign-in window could break. -->
+<meta charset="utf-8" />
+<title>Stimme</title>
+<script>
+  let worker = null;
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== parent) return;
+    if (e.data.type !== "boot") return void worker?.postMessage(e.data);
+    if (worker || !/^\/(assets|src)\//.test(new URL(e.data.url, location.origin).pathname)) return;
+    worker = new Worker(new URL(e.data.url, location.origin), { type: "module" });
+    worker.onmessage = (m) => parent.postMessage({ voice: m.data }, location.origin, m.data.pcm ? [m.data.pcm.buffer] : []);
+    worker.onerror = (x) => parent.postMessage({ voiceError: x.message || "worker" }, location.origin);
+  });
+  parent.postMessage({ voiceFrame: crossOriginIsolated }, location.origin);
+</script>
