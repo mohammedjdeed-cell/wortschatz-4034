@@ -18,7 +18,7 @@ Ten German words a day from *A Frequency Dictionary of German* (Jones & Tschirne
 - **"Kenne ich" check** (`#pruefen`, `src/recheck.js`): up to 5 known words a day are asked once, never on the day they were ticked. Right → `S.known[r] = 2`; wrong → card box.
 - **Levels:** the learner's own level (`LEVELS` in `state.js`) sets the start word. Word bands (`BANDS` in `themes.js`) follow Tschirner's vocabulary sizes: 2000 ≈ A2, 3000 ≈ B1, 5000 ≈ C1, so the 4034 words reach about B2.
 - Atlas pictures open full screen with zoom (⤢). Install hint on Heute (once). Answers animate (off with reduced motion) and are announced to screen readers. **Ctrl/⌘+K** or **/** opens the dictionary search from anywhere.
-- **Einstellungen** (`#einstellungen`, from the profile sheet or Fortschritt): Sprache · Lernen · Aussehen · Sprache & Ton · Erinnerung · Hilfe & Daten.
+- **Einstellungen** (`#einstellungen`, from the profile sheet or Fortschritt): Sprache · Lernen · Aussehen · Aussprache & Ton · Erinnerung · Hilfe & Daten.
 - **Finish screens:** every exercise ends with the same screen (`src/ui.js` → `resultHTML`): score bar, mistakes, actions and an "Als Nächstes" suggestion.
 - **Fortschritt (Progress):** a 4034-cell dictionary map, memory chart (cards by FSRS stability), activity heatmap, streak, XP, an opt-in leaderboard (editable display name, top 20 plus your own rank), settings, and JSON backup/restore.
 - **Visuals:**

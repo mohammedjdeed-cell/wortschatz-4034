@@ -603,7 +603,7 @@ function renderSettings() {
     ${li(tt("Akzentfarbe"), tt("Farbe für Knöpfe, Fortschritt und Auswahl"), `<div class="seg">${[["petrol", tt("Petrol")], ["violett", tt("Violett")], ["tinte", tt("Tinte")]].map(([k2, l2]) => `<button data-accent="${k2}" aria-pressed="${(document.documentElement.dataset.accent || "petrol") === k2}"><i class="swatch sw-${k2}"></i>${l2}</button>`).join("")}</div>`)}
     ${li(tt("Fotos bei Nomen"), tt("Bilder von Wikipedia"), `<div class="seg"><button data-photos="1" aria-pressed="${photosOn}">${tt("An")}</button><button data-photos="0" aria-pressed="${!photosOn}">${tt("Aus")}</button></div>`)}
   </ul></div>
-  <div class="section"><h2>${tt("Sprache &amp; Ton")}</h2><ul class="panel settings">
+  <div class="section"><h2>${tt("Aussprache &amp; Ton")}</h2><ul class="panel settings">
     ${voiceRow()}
     ${li(tt("Sprechtempo"), "", seg([[0.7, tt("Langsam")], [0.9, tt("Normal")], [1.05, tt("Schnell")]], "rate", rate))}
   </ul></div>
