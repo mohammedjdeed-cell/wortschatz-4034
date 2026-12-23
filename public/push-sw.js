@@ -7,6 +7,7 @@ self.addEventListener("push", (event) => {
   const title = d.title || "Wortschatz 4034";
   event.waitUntil(self.registration.showNotification(title, {
     body: d.body || "Zeit für ein paar Wörter.",
+    lang: d.lang || "de", dir: d.lang === "ar" ? "rtl" : "ltr",
     icon: "/icons/icon-192.png",
     badge: "/icons/icon-192.png",
     tag: "wz-reminder", // a newer reminder replaces the old one

@@ -98,7 +98,7 @@ The workflow skips itself until `FIREBASE_PROJECT_ID` is set.
 3. Pick a random string and set it as Vercel env var `CRON_SECRET` **and** as GitHub repo secret `CRON_SECRET`.
 4. Publish the latest `firestore.rules` (they contain `push/{uid}`), then redeploy.
 
-`.github/workflows/remind.yml` calls `POST /api/remind` every hour (Vercel Hobby crons run at most once a day). The function sends to learners whose chosen hour (in their own time zone) is now and who were not reminded today, and drops dead tokens. GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it under Actions if reminders stop.
+`.github/workflows/remind.yml` calls `POST /api/remind` every hour (Vercel Hobby crons run at most once a day). The function sends to learners whose chosen hour (in their own time zone) is now (or up to two hours ago, because GitHub often runs late) and who were not reminded today, writes in the learner's app language, and drops dead tokens. GitHub pauses scheduled workflows after 60 days without repo activity; re-enable it under Actions if reminders stop.
 4. For the Firebase-hosted build, set `VITE_API_BASE=https://<app>.vercel.app` so that build calls the Vercel AI endpoint.
 
 **AI cost:** sentences are cached in Firestore (`sentences/{rank}`), so all 4034 words are generated at most once in total, not once per user. The function runs at `effort: "low"`, sends up to 12 words per request, and is rate-limited to 30 requests per user per 10 minutes.

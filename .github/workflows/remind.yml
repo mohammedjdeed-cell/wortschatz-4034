@@ -14,6 +14,10 @@ jobs:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       APP_URL: ${{ vars.APP_URL || 'https://wortschatz-4034.vercel.app' }}
     steps:
+      - name: Warn when not set up
+        if: ${{ env.CRON_SECRET == '' }}
+        run: echo "::warning::Reminders are off because the repo secret CRON_SECRET is missing (see README, Daily reminders)"
       - name: Call /api/remind
         if: ${{ env.CRON_SECRET != '' }}
-        run: curl -fsS --max-time 90 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/remind"
+        run: |
+          curl -fsS --max-time 90 -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/remind"
