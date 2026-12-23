@@ -773,7 +773,7 @@ a.back { display: inline-flex; align-items: center; gap: 4px; font-weight: 550; 
   .page { padding-top: 0; }
   .page-head h1 { font-size: 2rem; }
 
-  .tabs { padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .tabs { padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); } /* opaque: text must not show through behind the labels */
   .tabs a { gap: 4px; padding: 0; font-size: 0.72rem; font-weight: 550; color: var(--muted); }
   .tabs a svg.i { width: 56px; height: 30px; padding: 5px 17px; border-radius: 15px; box-sizing: border-box; stroke-width: 1.75; transition: background-color 0.2s ease; }
   .tabs a[aria-current="page"] { color: var(--fg); font-weight: 650; }
@@ -842,7 +842,11 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 720px) {
   /* large title shares its row with help + profile (no empty bar above the title) */
   .appbar { position: absolute; top: 0; inset-inline-end: 0; inset-inline-start: auto; z-index: 31; padding-top: env(safe-area-inset-top); }
-  .appbar-inner { height: auto; padding: 14px max(12px, env(safe-area-inset-right)) 0 0; }
+  .appbar-inner { height: auto; padding: 14px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  /* sync state is a dot on the avatar: titles and page buttons reserve a fixed width for help + profile, a label of varying length would run into them */
+  .appbar-actions { position: relative; }
+  #sync { position: absolute; inset-inline-end: 2px; bottom: 2px; width: 14px; height: 14px; overflow: hidden; pointer-events: none; font-size: 0; gap: 0; }
+  #sync::before { flex: none; width: 10px; height: 10px; border: 2px solid var(--bg); }
   .page { padding-top: calc(18px + env(safe-area-inset-top)); }
   .page > .page-head:first-child h1, .page > .page-head:first-child > div:first-child { padding-inline-end: 92px; }
   .page > :first-child:not(.page-head) { margin-top: 44px; }
@@ -877,7 +881,7 @@ html { -webkit-tap-highlight-color: transparent; }
   .wrow .meta .chip:not(.mine):not(.case) { display: none; }
 }
 .pathchip { border-bottom: 0; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
-@media (max-width: 720px) { .page > .page-head:first-child > .icon-btn { margin-inline-end: 88px; } .page > .page-head:has(> .icon-btn) h1 { padding-inline-end: 0; } }
+@media (max-width: 720px) { .page > .page-head:first-child > .icon-btn { margin-inline-end: 88px; margin-top: -4px; align-self: flex-start; } .page > .page-head:has(> .icon-btn) h1 { padding-inline-end: 0; } }
 
 /* ---------- practice screens: flashcards + quiz (shared header, big prompt, answers in the thumb zone) ---------- */
 .deckbar { min-height: 44px; flex-wrap: nowrap; }

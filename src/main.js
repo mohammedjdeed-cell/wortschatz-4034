@@ -48,8 +48,12 @@ function setSync(s) {
   syncState = s;
   const el = $("sync");
   if (!cloud.enabled || !cloud.user) { el.hidden = true; return; }
-  el.hidden = false; el.className = "sync " + (s === "busy" ? "busy" : s === "err" ? "err" : "");
-  el.textContent = s === "busy" ? tt("Speichert…") : s === "err" ? tt("Nicht synchron") : tt("Synchron");
+  el.hidden = false;
+  // the header shows it (on phones only as a dot on the avatar), the profile sheet spells it out
+  document.querySelectorAll(".sync").forEach((x) => {
+    x.className = "sync " + (s === "busy" ? "busy" : s === "err" ? "err" : "");
+    x.textContent = s === "busy" ? tt("Speichert…") : s === "err" ? tt("Nicht synchron") : tt("Synchron");
+  });
 }
 
 /* ---------- speech ---------- */
@@ -691,9 +695,9 @@ function openAccount(mode = "in", err = "") {
   if (!cloud.enabled) { openSheet(`<h2>${tt("Konto")}</h2><p class="muted m0">${tt("Diese Version läuft ohne Firebase. Dein Fortschritt wird nur in diesem Browser gespeichert.")}</p>${langRow()}<a class="btn" href="#einstellungen" data-act="closeSheet">${icon("settings")} ${tt("Einstellungen")}</a>`); return; }
   const u = cloud.user;
   if (u) {
-    openSheet(`<h2>${tt("Konto")}</h2><div class="row" style="gap:12px"><span class="avatar" style="width:44px;height:44px;${u.photoURL ? `background-image:url('${esc(u.photoURL)}')` : ""}">${u.photoURL ? "" : esc((u.displayName || u.email || "?")[0].toUpperCase())}</span><div><b>${esc(u.displayName || tt("Ohne Namen"))}</b><div class="muted small">${esc(u.email || "")}</div></div></div>
+    openSheet(`<h2>${tt("Konto")}</h2><div class="row" style="gap:12px"><span class="avatar" style="width:44px;height:44px;${u.photoURL ? `background-image:url('${esc(u.photoURL)}')` : ""}">${u.photoURL ? "" : esc((u.displayName || u.email || "?")[0].toUpperCase())}</span><div><b>${esc(u.displayName || tt("Ohne Namen"))}</b><div class="muted small">${esc(u.email || "")}</div><span class="sync"></span></div></div>
       <p class="muted small m0">${tt("Dein Fortschritt wird automatisch auf allen Geräten gespeichert, auf denen du angemeldet bist.")}</p>
-      ${langRow()}<div class="row between"><a class="btn" href="#einstellungen" data-act="closeSheet">${icon("settings")} ${tt("Einstellungen")}</a><button class="btn" data-act="signout">${tt("Abmelden")}</button></div>`); return;
+      ${langRow()}<div class="row between"><a class="btn" href="#einstellungen" data-act="closeSheet">${icon("settings")} ${tt("Einstellungen")}</a><button class="btn" data-act="signout">${tt("Abmelden")}</button></div>`); setSync(syncState); return;
   }
   const up = mode === "up";
   openSheet(`<h2>${up ? tt("Konto erstellen") : tt("Anmelden")}</h2>
