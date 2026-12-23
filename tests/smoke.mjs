@@ -21,7 +21,7 @@ for (const size of SIZES) {
   page.on("pageerror", (e) => errs.push(e.message));
   await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
   await page.route(/wikipedia|wikimedia/, (r) => r.abort());
-  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); window.confirm = () => false; });
+  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); window.confirm = () => false; });
   await page.goto(APP);
   await page.click('[data-start="900"]');
   for (const v of VIEWS) {

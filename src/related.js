@@ -1,5 +1,6 @@
 // Synonyms and opposites: tappable words in the word details. A tap opens a small pop-up with the word's meaning
 // and a button to its full details. Words outside the dictionary are looked up once by the AI and kept on this device.
+import { tt } from "./i18n.js";
 import { WORDS, packWords, customWords } from "./state.js";
 import { aiCall, getSentences, SENT, pending } from "./ai.js";
 import { icon } from "./icons.js";
@@ -20,7 +21,7 @@ const split = (text) => String(text || "").split(/[,;/](?![^(]*\))/).map((x) => 
 export function relsHTML(w, s) {
   const line = (k) => {
     const list = split(s?.[k]).filter((x) => parse(x).key !== keyOf(w)); if (!list.length) return "";
-    return `<div class="rel rel-${k}"><i>${KIND[k]}</i>${list.map((x) => `<button type="button" class="relw" data-rel="${esc(x)}" data-kind="${k}" data-of="${esc(sayText(w))}" data-p="${esc(w.p)}" data-from="${w.r}" aria-haspopup="dialog">${esc(x)}</button>`).join("")}</div>`;
+    return `<div class="rel rel-${k}"><i>${tt(KIND[k])}</i>${list.map((x) => `<button type="button" class="relw" data-rel="${esc(x)}" data-kind="${k}" data-of="${esc(sayText(w))}" data-p="${esc(w.p)}" data-from="${w.r}" aria-haspopup="dialog">${esc(x)}</button>`).join("")}</div>`;
   };
   const html = line("syn") + line("ant"); return html ? `<div class="rels">${html}</div>` : "";
 }
@@ -53,11 +54,11 @@ function draw() {
     ? `<div class="pophead">${tile(w, "", { photo: true })}<div class="fill"><h2 class="word" id="popTitle">${wordHTML(w)}</h2><div>${H.gloss(w)}</div></div>${H.spkBtn(sayText(w))}</div>
       ${cur.data ? "" : H.metaHTML(w)}
       ${s?.de ? `<div class="sent"><span class="de">${esc(s.de)}</span>${H.sTr(s, "s")}</div>` : pending.has(w.r) ? `<div><div class="skel"></div><div class="skel s2"></div></div>` : ""}
-      <button class="btn primary block" data-act="relMore">Alle Details${icon("arrow-right")}</button>`
+      <button class="btn primary block" data-act="relMore">${tt("Alle Details")}${icon("arrow-right")}</button>`
     : `<div class="pophead"><h2 class="word fill" id="popTitle">${esc(text)}</h2>${H.spkBtn(parse(text).key)}</div>
-      ${busy ? `<div role="status" aria-label="Wird nachgeschlagen"><div class="skel"></div><div class="skel s2"></div></div>`
-        : `<p class="muted m0">${esc(err)}</p>${cur.auth ? `<button class="btn primary block" data-act="account">Anmelden</button>` : cur.retry ? `<button class="btn block" data-act="relRetry">Erneut versuchen</button>` : ""}`}`;
-  $("popBody").innerHTML = `<div class="row between"><span class="lbl rel-${kind}">${KIND[kind]} von „${esc(of)}“</span><button class="icon-btn" data-act="relClose" aria-label="Schließen">${icon("x")}</button></div>${body}`;
+      ${busy ? `<div role="status" aria-label="${tt("Wird nachgeschlagen")}"><div class="skel"></div><div class="skel s2"></div></div>`
+        : `<p class="muted m0">${esc(err)}</p>${cur.auth ? `<button class="btn primary block" data-act="account">${tt("Anmelden")}</button>` : cur.retry ? `<button class="btn block" data-act="relRetry">${tt("Erneut versuchen")}</button>` : ""}`}`;
+  $("popBody").innerHTML = `<div class="row between"><span class="lbl rel-${kind}">${tt`${tt(KIND[kind])} von „${esc(of)}“`}</span><button class="icon-btn" data-act="relClose" aria-label="${tt("Schließen")}">${icon("x")}</button></div>${body}`;
   attachPhotos($("popBody"));
 }
 async function lookUp() {
@@ -66,7 +67,7 @@ async function lookUp() {
   try {
     const q = (art ? art + " " : "") + key; const items = await aiCall("words", { words: [q] });
     const o = items.find((x) => x.q === q) || items[0];
-    if (!o?.ok || !o.w) me.err = "Zu diesem Wort gibt es keinen Eintrag.";
+    if (!o?.ok || !o.w) me.err = tt("Zu diesem Wort gibt es keinen Eintrag.");
     else {
       const known = find(o.w, { art: String(o.art || "").split(",")[0].trim(), from: me.from }); // "Klänge" → der Klang
       if (known) me.w = known; else { me.data = H.toData(o); me.w = H.toWord(me.data); keep(text, me.data); }

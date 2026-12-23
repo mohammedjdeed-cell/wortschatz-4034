@@ -8,7 +8,7 @@ const b = await chromium.launch();
 for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true }], ["laptop", { viewport: { width: 1440, height: 900 } }]]) {
   const page = await (await b.newContext(opts)).newPage(); const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
-  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); window.__s = []; speechSynthesis.getVoices = () => [{ name: "Test", lang: "de-DE", voiceURI: "Test", localService: true }]; speechSynthesis.speak = (u) => window.__s.push(u.text); });
+  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); window.__s = []; speechSynthesis.getVoices = () => [{ name: "Test", lang: "de-DE", voiceURI: "Test", localService: true }]; speechSynthesis.speak = (u) => window.__s.push(u.text); });
   await page.goto(APP); await page.click('[data-start="900"]');
   await page.goto(APP + "#themen"); await page.click('a[href="#atlas"]'); await page.waitForTimeout(200);
   assert.equal(await page.$$eval(".atcard", (x) => x.length), 65, "all terms");

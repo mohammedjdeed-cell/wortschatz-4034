@@ -9,7 +9,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 412, height: 915 }, i
   const page = await (await b.newContext(opts)).newPage();
   const errs = []; page.on("pageerror", (e) => errs.push(e.message));
   await page.route("**/api/sentences", (r) => r.fulfill({ status: 503, body: "{}" }));
-  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); });
+  await page.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); });
   await page.goto(APP); await page.click('[data-start="900"]');
   const ranks = () => page.$$eval("#todayList .wrow", (x) => x.map((e) => Number(e.dataset.r)));
   const before = await ranks();

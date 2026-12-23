@@ -23,7 +23,7 @@ for (const [name, opts] of [["phone", { viewport: { width: 390, height: 844 }, i
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ items: words.map((w) => ({ r: w.r, de: `Heute sehe ich ${w.w} im Krankenhaus.`, en: "I see it today.", ...REL })) }) });
   });
   await p.route(/wikipedia|wikimedia/, (r) => r.abort());
-  await p.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); });
+  await p.addInitScript(() => { localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); });
   await p.goto(APP); await p.click('[data-start="900"]');
   const open = (sel) => p.$eval(sel, (d) => d.open); const title = () => p.innerText("#popTitle");
   const shot = (x) => OUT && p.waitForTimeout(250).then(() => p.screenshot({ path: `${OUT}/${name}-${x}.png` }));

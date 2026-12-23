@@ -1,6 +1,7 @@
 // Patientengespräch: spoken simulation of the Fachsprachprüfung, Teil 1 (history taken aloud from an AI patient) and Teil 2
 // (write-up on the Anamnesebogen), then corrections for both. The running case lives in localStorage on this device;
 // a finished case leaves one small entry in the synced state (S.sim).
+import { tt, locale, uiLang } from "./i18n.js";
 import * as St from "./state.js";
 import { icon } from "./icons.js";
 import { aiCall } from "./ai.js";
@@ -33,7 +34,7 @@ let lines = 0;         // lines on screen, to notice new ones
 let tick = 0, confirmEnd = false;
 
 const LEVEL = { unter: ["Noch unter der Bestehensgrenze", "bad"], knapp: ["Knapp an der Bestehensgrenze", "mid"], sicher: ["Über der Bestehensgrenze", "good"] };
-const errText = (code) => ({ auth: "Für das Gespräch mit dem KI-Patienten bitte anmelden.", limited: "Gerade zu viele Anfragen. Bitte in ein paar Minuten nochmal.", off: "Die KI ist auf diesem Server nicht eingerichtet." })[code] || "Keine Antwort bekommen. Bitte nochmal versuchen.";
+const errText = (code) => ({ auth: tt("Für das Gespräch mit dem KI-Patienten bitte anmelden."), limited: tt("Gerade zu viele Anfragen. Bitte in ein paar Minuten nochmal."), off: tt("Die KI ist auf diesem Server nicht eingerichtet.") })[code] || tt("Keine Antwort bekommen. Bitte nochmal versuchen.");
 const hearable = hasVoice;
 const clock = (sec) => { const s = Math.max(0, LIMIT - sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -53,47 +54,47 @@ function renderList() {
   shown = "";
   const runs = Object.entries(St.S.sim || {}).sort((a, b) => Number(b[0]) - Number(a[0]));
   const live = ss && ss.phase !== "result" ? patientById(ss.case) : null;
-  const badge = (p) => { const r = runs.find(([, x]) => x.c === p.id); return live?.id === p.id ? `<span class="badge dict">läuft</span>` : r ? `<span class="badge">geübt ${new Date(Number(r[0])).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })}</span>` : ""; };
-  main().innerHTML = `<a class="back" href="#ueben">← Üben</a><div class="page-head"><div><h1>Patientengespräch</h1><p>Teil 1 und 2 der Fachsprachprüfung: Du erhebst die Anamnese laut mit einem KI-Patienten, schreibst sie auf und bekommst Korrekturen.</p></div></div>
-    ${cloud.enabled && !cloud.user ? `<div class="note"><span>${errText("auth")}</span><button class="btn" data-act="account">Anmelden</button></div>` : ""}
-    <div class="section mt-0"><h2>Wähle einen Patienten</h2><div class="modes">${PATIENTS.map((p) => `<a class="mode" href="#patient/${p.id}"><span class="memo">${icon("user")}</span><span class="mbody"><b>${esc(p.title)}, ${ageOf(p)}</b><span class="muted small">${esc(p.complaint)} · ${esc(p.place)}</span></span>${badge(p)}${icon("chevron-right", "chev")}</a>`).join("")}</div></div>`;
+  const badge = (p) => { const r = runs.find(([, x]) => x.c === p.id); return live?.id === p.id ? `<span class="badge dict">${tt("läuft")}</span>` : r ? `<span class="badge">${tt`geübt ${new Date(Number(r[0])).toLocaleDateString(locale(), { day: "numeric", month: "numeric" })}`}</span>` : ""; };
+  main().innerHTML = `<a class="back" href="#ueben">${tt("← Üben")}</a><div class="page-head"><div><h1>${tt("Patientengespräch")}</h1><p>${tt("Teil 1 und 2 der Fachsprachprüfung: Du erhebst die Anamnese laut mit einem KI-Patienten, schreibst sie auf und bekommst Korrekturen.")}</p></div></div>
+    ${cloud.enabled && !cloud.user ? `<div class="note"><span>${errText("auth")}</span><button class="btn" data-act="account">${tt("Anmelden")}</button></div>` : ""}
+    <div class="section mt-0"><h2>${tt("Wähle einen Patienten")}</h2><div class="modes">${PATIENTS.map((p) => `<a class="mode" href="#patient/${p.id}"><span class="memo">${icon("user")}</span><span class="mbody"><b>${esc(p.title)}, ${ageOf(p)}</b><span class="muted small">${esc(tt(p.complaint))} · ${esc(tt(p.place))}</span></span>${badge(p)}${icon("chevron-right", "chev")}</a>`).join("")}</div></div>`;
 }
 function renderIntro(c) {
   shown = "";
   const other = ss && ss.phase !== "result" ? patientById(ss.case) : null;
-  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>Patientengespräch</b></span><a class="icon-btn exit" href="#patient" aria-label="Zurück" title="Zurück">${icon("x")}</a></div>
-    <div class="panel pad stack simintro"><div><h2>${esc(c.title)}, ${ageOf(c)}</h2><p class="muted m0">${esc(c.complaint)} · ${esc(c.place)}</p></div>
-      <ol><li><b>Anamnese, 20 Minuten.</b> Begrüße ${c.sex === "m" ? "den Patienten" : "die Patientin"}, stelle dich vor und frage. Erkläre am Ende deinen Verdacht und wie es weitergeht.</li>
-      <li><b>Dokumentation, 20 Minuten.</b> Schreib alles in den Anamnesebogen. Das Gespräch siehst du dann nicht mehr: Mach dir Notizen auf Papier.</li>
-      <li><b>Korrektur.</b> Sprachfehler, vergessene Fragen, Fachbegriffe. Bewertet wird die Sprache, nicht deine Diagnose.</li></ol>
-      <p class="small muted m0">Die Spracherkennung läuft über den Dienst deines Browsers, die Antworten kommen von einer KI. Der Patient ist erfunden. Nenne keine echten Patientendaten.</p></div>
-    ${other ? `<div class="note">Dein Gespräch mit ${esc(other.title)} ist noch offen. Ein neues Gespräch ersetzt es.</div>` : ""}
-    <div class="answer reveal"><button class="btn primary big block" data-sim="start" data-case="${c.id}">Gespräch beginnen</button></div></div>`;
+  main().innerHTML = `<div class="deck"><div class="deckbar"><span><b>${tt("Patientengespräch")}</b></span><a class="icon-btn exit" href="#patient" aria-label="${tt("Zurück")}" title="${tt("Zurück")}">${icon("x")}</a></div>
+    <div class="panel pad stack simintro"><div><h2>${esc(c.title)}, ${ageOf(c)}</h2><p class="muted m0">${esc(tt(c.complaint))} · ${esc(tt(c.place))}</p></div>
+      <ol><li><b>${tt("Anamnese, 20 Minuten.")}</b> ${tt`Begrüße ${c.sex === "m" ? tt("den Patienten") : tt("die Patientin")}, stelle dich vor und frage. Erkläre am Ende deinen Verdacht und wie es weitergeht.`}</li>
+      <li><b>${tt("Dokumentation, 20 Minuten.")}</b> ${tt("Schreib alles in den Anamnesebogen. Das Gespräch siehst du dann nicht mehr: Mach dir Notizen auf Papier.")}</li>
+      <li><b>${tt("Korrektur.")}</b> ${tt("Sprachfehler, vergessene Fragen, Fachbegriffe. Bewertet wird die Sprache, nicht deine Diagnose.")}</li></ol>
+      <p class="small muted m0">${tt("Die Spracherkennung läuft über den Dienst deines Browsers, die Antworten kommen von einer KI. Der Patient ist erfunden. Nenne keine echten Patientendaten.")}</p></div>
+    ${other ? `<div class="note">${tt`Dein Gespräch mit ${esc(other.title)} ist noch offen. Ein neues Gespräch ersetzt es.`}</div>` : ""}
+    <div class="answer reveal"><button class="btn primary big block" data-sim="start" data-case="${c.id}">${tt("Gespräch beginnen")}</button></div></div>`;
 }
 
 /* ---------- part 1: the conversation ---------- */
 function bubble(m, k, c) {
-  if (m.role === "user") return `<li class="me"><span class="sr-only">Du: </span>${esc(m.text)}</li>`;
+  if (m.role === "user") return `<li class="me"><span class="sr-only">${tt("Du:")} </span>${esc(m.text)}</li>`;
   const text = readAlong || open.has(k) || !hearable();
-  return `<li class="pt"><span class="sr-only">${esc(c.title)}: </span>${text ? `<span lang="de">${esc(m.text)}</span>` : `<span class="muted">Antwort nur gesprochen</span>`}
-    <span class="simtools">${hearable() ? `<button class="icon-btn sm" data-sim="replay" data-k="${k}" aria-label="Nochmal anhören" title="Nochmal anhören">${icon("volume-2")}</button>` : ""}${hearable() && !readAlong ? `<button class="icon-btn sm" data-sim="reveal" data-k="${k}" aria-label="${text ? "Text verbergen" : "Text zeigen"}" title="${text ? "Text verbergen" : "Text zeigen"}">${icon(text ? "eye-off" : "eye")}</button>` : ""}</span></li>`;
+  return `<li class="pt"><span class="sr-only">${esc(c.title)}: </span>${text ? `<span lang="de">${esc(m.text)}</span>` : `<span class="muted">${tt("Antwort nur gesprochen")}</span>`}
+    <span class="simtools">${hearable() ? `<button class="icon-btn sm" data-sim="replay" data-k="${k}" aria-label="${tt("Nochmal anhören")}" title="${tt("Nochmal anhören")}">${icon("volume-2")}</button>` : ""}${hearable() && !readAlong ? `<button class="icon-btn sm" data-sim="reveal" data-k="${k}" aria-label="${text ? tt("Text verbergen") : tt("Text zeigen")}" title="${text ? tt("Text verbergen") : tt("Text zeigen")}">${icon(text ? "eye-off" : "eye")}</button>` : ""}</span></li>`;
 }
 /** What to do when the microphone can't be used here. */
 function micHelp(c) {
   if (!noMic) return "";
   const win = /Windows/i.test(navigator.userAgent);
-  const why = noMic === "denied" ? "Das Mikrofon ist blockiert. Erlaube es in den Einstellungen dieser Seite." : noMic === "nomic" ? "Kein Mikrofon gefunden." : cloud.desktop ? "Die Windows-App erreicht hier keine Spracherkennung." : "Dieser Browser hat keine Spracherkennung. In Edge oder Chrome geht es.";
-  return `<div class="note simnote"><span><b>${why}</b> ${win && noMic !== "nomic" ? `Klick ins Textfeld und drück <span class="kbd">Windows</span> + <span class="kbd">H</span>: Dann schreibt Windows mit, was du sagst. ` : ""}Tippen geht auch.</span>
-    ${cloud.desktop && noMic === "service" ? `<button class="btn" data-sim="browser" data-case="${c.id}">${icon("external-link")} Im Browser sprechen</button>` : `<button class="btn" data-sim="micRetry">Nochmal versuchen</button>`}</div>`;
+  const why = noMic === "denied" ? tt("Das Mikrofon ist blockiert. Erlaube es in den Einstellungen dieser Seite.") : noMic === "nomic" ? tt("Kein Mikrofon gefunden.") : cloud.desktop ? tt("Die Windows-App erreicht hier keine Spracherkennung.") : tt("Dieser Browser hat keine Spracherkennung. In Edge oder Chrome geht es.");
+  return `<div class="note simnote"><span><b>${why}</b> ${tt`${win && noMic !== "nomic" ? `${tt("Klick ins Textfeld und drück")} <span class="kbd">Windows</span> + <span class="kbd">H</span>: ${tt("Dann schreibt Windows mit, was du sagst.")} ` : ""}Tippen geht auch.`}</span>
+    ${cloud.desktop && noMic === "service" ? `<button class="btn" data-sim="browser" data-case="${c.id}">${icon("external-link")} ${tt("Im Browser sprechen")}</button>` : `<button class="btn" data-sim="micRetry">${tt("Nochmal versuchen")}</button>`}</div>`;
 }
 function renderTalk(c) {
   const n = ss.talk.length;
-  main().innerHTML = `<div class="deck simdeck"><div class="deckbar"><span><b>${esc(c.title)}</b> · ${esc(c.complaint)}</span><span class="mono" id="simClock">${clock(ss.talkSec)}</span><a class="icon-btn exit" href="#patient" aria-label="Pause" title="Pause: Das Gespräch bleibt gespeichert">${icon("x")}</a></div>
-    <div class="row between simopts">${hearable() ? `<button class="btn ghost" data-sim="along" aria-pressed="${readAlong}">${icon(readAlong ? "eye-off" : "eye")} ${readAlong ? "Nur hören" : "Mitlesen"}</button>` : "<span></span>"}
-      ${confirmEnd ? `<span class="row"><button class="btn ghost" data-sim="endNo">Weiter fragen</button><button class="btn tonal" data-sim="endYes">Ja, beenden</button></span>` : `<button class="btn tonal" data-sim="end" ${n > 1 && !busy ? "" : "disabled"}>${icon("clipboard-list")} Zur Dokumentation</button>`}</div>
-    <ol class="chat" id="simChat">${n ? ss.talk.map((m, k) => bubble(m, k, c)).join("") : `<li class="hintline">${esc(c.title)} sitzt vor dir. Du beginnst: „Guten Tag, mein Name ist …“</li>`}${busy === "talk" ? `<li class="pt wait"><span class="spinner"></span><span class="muted">${esc(c.title)} überlegt …</span></li>` : ""}</ol>
-    ${micHelp(c)}${note ? `<div class="note">${esc(note)}${note === errText("auth") ? `<button class="btn" data-act="account">Anmelden</button>` : ""}</div>` : ""}
-    <div class="simbar"><textarea id="simText" rows="2" maxlength="1200" lang="de" placeholder="${noMic || !canListen ? "Schreib oder diktiere deine Frage" : "Sprich oder schreib deine Frage"}" aria-label="Deine Frage" ${busy ? "disabled" : ""}>${esc(ss.draft)}</textarea>
+  main().innerHTML = `<div class="deck simdeck"><div class="deckbar"><span><b>${esc(c.title)}</b> · ${esc(tt(c.complaint))}</span><span class="mono" id="simClock">${clock(ss.talkSec)}</span><a class="icon-btn exit" href="#patient" aria-label="${tt("Pause")}" title="${tt("Pause: Das Gespräch bleibt gespeichert")}">${icon("x")}</a></div>
+    <div class="row between simopts">${hearable() ? `<button class="btn ghost" data-sim="along" aria-pressed="${readAlong}">${icon(readAlong ? "eye-off" : "eye")} ${readAlong ? tt("Nur hören") : tt("Mitlesen")}</button>` : "<span></span>"}
+      ${confirmEnd ? `<span class="row"><button class="btn ghost" data-sim="endNo">${tt("Weiter fragen")}</button><button class="btn tonal" data-sim="endYes">${tt("Ja, beenden")}</button></span>` : `<button class="btn tonal" data-sim="end" ${n > 1 && !busy ? "" : "disabled"}>${icon("clipboard-list")} ${tt("Zur Dokumentation")}</button>`}</div>
+    <ol class="chat" id="simChat">${n ? ss.talk.map((m, k) => bubble(m, k, c)).join("") : `<li class="hintline">${tt`${esc(c.title)} sitzt vor dir. Du beginnst: „Guten Tag, mein Name ist …“`}</li>`}${busy === "talk" ? `<li class="pt wait"><span class="spinner"></span><span class="muted">${tt`${esc(c.title)} überlegt …`}</span></li>` : ""}</ol>
+    ${micHelp(c)}${note ? `<div class="note">${esc(note)}${note === errText("auth") ? `<button class="btn" data-act="account">${tt("Anmelden")}</button>` : ""}</div>` : ""}
+    <div class="simbar"><textarea id="simText" rows="2" maxlength="1200" lang="de" placeholder="${noMic || !canListen ? tt("Schreib oder diktiere deine Frage") : tt("Sprich oder schreib deine Frage")}" aria-label="${tt("Deine Frage")}" ${busy ? "disabled" : ""}>${esc(ss.draft)}</textarea>
       <div class="simbtns" id="simBtns">${barBtns()}</div></div></div>`;
   if (n + (busy ? 1 : 0) !== lines) { lines = n + (busy ? 1 : 0); window.scrollTo({ top: document.documentElement.scrollHeight }); } // new line: keep the end in view
   if (!busy && !listening() && matchMedia("(pointer: fine)").matches && (noMic || !canListen || ss.draft)) $("simText").focus({ preventScroll: true });
@@ -101,8 +102,8 @@ function renderTalk(c) {
 /** One filled button: speak first, then send. */
 function barBtns() {
   const on = listening(), has = !!ss.draft.trim(), speakable = canListen && !noMic, off = busy ? "disabled" : "";
-  const mic = speakable ? `<button class="btn big${on ? " rec" : has ? "" : " primary"}" data-sim="mic" aria-pressed="${on}" ${off}>${icon(on ? "square" : "mic")} ${on ? "Stopp" : has ? "Weitersprechen" : "Sprechen"}</button>` : "";
-  return `${mic}<button class="btn big${on || has || !speakable ? " primary" : ""}" data-sim="send" ${off || (has || on ? "" : "disabled")}>${icon("send-horizontal")} Senden</button>`;
+  const mic = speakable ? `<button class="btn big${on ? " rec" : has ? "" : " primary"}" data-sim="mic" aria-pressed="${on}" ${off}>${icon(on ? "square" : "mic")} ${on ? tt("Stopp") : has ? tt("Weitersprechen") : tt("Sprechen")}</button>` : "";
+  return `${mic}<button class="btn big${on || has || !speakable ? " primary" : ""}" data-sim="send" ${off || (has || on ? "" : "disabled")}>${icon("send-horizontal")} ${tt("Senden")}</button>`;
 }
 const drawBtns = () => { const el = $("simBtns"); if (el) el.innerHTML = barBtns(); };
 const redraw = () => { if (ss && shown === ss.case && ss.phase === "talk") renderTalk(patientById(ss.case)); };
@@ -131,7 +132,7 @@ async function send() {
   if (me !== ss) return; // another case was started meanwhile
   busy = ""; keep(); redraw();
   if (note || shown !== me.case) return;
-  announce(`${c.title} hat geantwortet`); play(me.talk.length - 1, true);
+  announce(tt`${c.title} hat geantwortet`); play(me.talk.length - 1, true);
 }
 function play(k, then = false) {
   const me = ss, c = patientById(me.case); cancelListen(); drawBtns();
@@ -141,15 +142,15 @@ function play(k, then = false) {
 /* ---------- part 2: the write-up ---------- */
 function renderDoc(c) {
   const val = (id) => esc(ss.doc[id] || "");
-  main().innerHTML = `<div class="deck simdoc"><div class="deckbar"><span><b>Anamnesebogen</b> · ${esc(c.title)}</span><span class="mono" id="simClock">${clock(ss.docSec)}</span><a class="icon-btn exit" href="#patient" aria-label="Pause" title="Pause: Dein Text bleibt gespeichert">${icon("x")}</a></div>
-    <form id="simForm" class="panel pad stack">${DOC_FIELDS.map(([id, label, hint, rows]) => `<label class="field"><span><b>${esc(label)}</b>${hint ? ` <span class="muted small">${esc(hint)}</span>` : ""}</span><textarea data-doc="${id}" rows="${rows}" maxlength="3000" lang="de" spellcheck="false" ${busy ? "disabled" : ""}>${val(id)}</textarea></label>`).join("")}</form>
+  main().innerHTML = `<div class="deck simdoc"><div class="deckbar"><span><b>${tt("Anamnesebogen")}</b> · ${esc(c.title)}</span><span class="mono" id="simClock">${clock(ss.docSec)}</span><a class="icon-btn exit" href="#patient" aria-label="${tt("Pause")}" title="${tt("Pause: Dein Text bleibt gespeichert")}">${icon("x")}</a></div>
+    <form id="simForm" class="panel pad stack">${DOC_FIELDS.map(([id, label, hint, rows]) => `<label class="field"><span><b>${esc(label)}</b>${uiLang() === "de" ? "" : ` <span class="muted small">${esc(tt(label))}${hint ? " ·" : ""}</span>`}${hint ? ` <span class="muted small">${esc(tt(hint))}</span>` : ""}</span><textarea data-doc="${id}" rows="${rows}" maxlength="3000" lang="de" spellcheck="false" ${busy ? "disabled" : ""}>${val(id)}</textarea></label>`).join("")}</form>
     ${note ? `<div class="note">${esc(note)}</div>` : ""}
-    <div class="answer"><button class="btn" data-sim="skipDoc" ${busy ? "disabled" : ""}>Nur Gespräch auswerten</button><button class="btn primary" data-sim="review" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span> Wird korrigiert …` : "Auswerten"}</button></div></div>`;
+    <div class="answer"><button class="btn" data-sim="skipDoc" ${busy ? "disabled" : ""}>${tt("Nur Gespräch auswerten")}</button><button class="btn primary" data-sim="review" ${busy ? "disabled" : ""}>${busy ? `<span class="spinner"></span> ${tt("Wird korrigiert …")}` : tt("Auswerten")}</button></div></div>`;
 }
 /** Both reviews at once; what already succeeded is kept, so a retry only asks for the missing one. */
 async function review(withDoc) {
   const me = ss, c = patientById(me.case); if (busy) return;
-  if (withDoc && !Object.values(me.doc).some((v) => v.trim())) { H.toast("Der Anamnesebogen ist noch leer"); return; }
+  if (withDoc && !Object.values(me.doc).some((v) => v.trim())) { H.toast(tt("Der Anamnesebogen ist noch leer")); return; }
   busy = "review"; note = ""; me.withDoc = withDoc; me.res ||= {}; renderDoc(c);
   const jobs = [["talk", "reviewTalk", { talk: me.talk }], ...(withDoc ? [["doc", "reviewDoc", { talk: me.talk, doc: me.doc }]] : [])].filter(([k]) => !me.res[k]);
   const out = await Promise.allSettled(jobs.map(async ([k, mode, data]) => { const r = await aiCall(mode, { case: me.case, ...data }); if (!r || !LEVEL[r.level]) throw new Error("err"); me.res[k] = r; }));
@@ -163,28 +164,28 @@ async function review(withDoc) {
     St.logPractice(withDoc ? 10 : 5);
   }
   keep(); if (shown !== me.case) return;
-  if (bad) renderDoc(c); else { stopClock(); window.scrollTo({ top: 0 }); renderResult(c); announce("Die Korrektur ist da"); }
+  if (bad) renderDoc(c); else { stopClock(); window.scrollTo({ top: 0 }); renderResult(c); announce(tt("Die Korrektur ist da")); }
 }
 
 /* ---------- corrections ---------- */
 const why = (e) => (H.isAr() && e.why_ar ? `<span class="tr ar" dir="rtl" lang="ar">${esc(e.why_ar)}</span>` : `<span class="en">${esc(e.why)}</span>`);
-const errList = (list) => (list?.length ? `<h3>Sprachfehler</h3><ul class="errlist">${list.map((e) => `<li><s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b> ${H.spkBtn(e.right, "sm")} ${why(e)}</li>`).join("")}</ul>` : `<p class="m0">Keine klaren Sprachfehler gefunden.</p>`);
+const errList = (list) => (list?.length ? `<h3>${tt("Sprachfehler")}</h3><ul class="errlist">${list.map((e) => `<li><s>${esc(e.wrong)}</s> → <b>${esc(e.right)}</b> ${H.spkBtn(e.right, "sm")} ${why(e)}</li>`).join("")}</ul>` : `<p class="m0">${tt("Keine klaren Sprachfehler gefunden.")}</p>`);
 const pairs = (title, list, a, b) => (list?.length ? `<h3>${title}</h3><ul class="errlist">${list.map((x) => `<li>${esc(x[a])} → <b>${esc(x[b])}</b></li>`).join("")}</ul>` : "");
 const items = (title, list, say) => (list?.length ? `<h3>${title}</h3><ul class="errlist">${list.map((x) => `<li>${esc(x)}${say ? ` ${H.spkBtn(x, "sm")}` : ""}</li>`).join("")}</ul>` : "");
-const levelHTML = (r) => `<span class="simlevel ${LEVEL[r.level][1]}">${LEVEL[r.level][0]}</span>`;
-const tips = (r) => `${r.good ? `<p class="m0"><b>Gut:</b> ${esc(r.good)}</p>` : ""}${r.next ? `<p class="m0"><b>Als Nächstes üben:</b> ${esc(r.next)}</p>` : ""}`;
+const levelHTML = (r) => `<span class="simlevel ${LEVEL[r.level][1]}">${tt(LEVEL[r.level][0])}</span>`;
+const tips = (r) => `${r.good ? `<p class="m0"><b>${tt("Gut:")}</b> ${esc(r.good)}</p>` : ""}${r.next ? `<p class="m0"><b>${tt("Als Nächstes üben:")}</b> ${esc(r.next)}</p>` : ""}`;
 function renderResult(c) {
   const { talk: t, doc: d } = ss.res; const by = Object.fromEntries((t.topics || []).map((x) => [x.id, x.done]));
   const ic = { ja: ["check", "good", "ja"], teils: ["circle-help", "mid", "teils"], nein: ["x", "bad", "fehlt"] };
   const hits = TOPICS.filter(([id]) => by[id] === "ja").length;
-  main().innerHTML = `<div class="deck simres"><div class="deckbar"><span><b>Korrektur</b> · ${esc(c.title)}</span><a class="icon-btn exit" href="#patient" aria-label="Zur Übersicht" title="Zur Übersicht">${icon("x")}</a></div>
-    <p class="small muted m0">Die Einstufung ist eine Schätzung der KI, kein Prüfungsergebnis. Die Kammer bewertet nur die Sprache; 60 % reichen zum Bestehen.</p>
-    <section class="panel pad stack"><div class="row between"><h2 class="m0">Gespräch</h2>${levelHTML(t)}</div>${tips(t)}${errList(t.errors)}${pairs("Für Patienten verständlicher", t.jargon, "term", "lay")}${items("Diese Fragen haben gefehlt", t.ask, true)}
-      <h3>Anamnese: ${hits} von ${TOPICS.length} Punkten vollständig</h3><ul class="simtopics">${TOPICS.map(([id, l]) => { const [i, cls, w] = ic[by[id]] || ic.nein; return `<li class="${cls}">${icon(i)}<span class="fill">${esc(l)}</span><span class="small">${w}</span></li>`; }).join("")}</ul></section>
-    ${d ? `<section class="panel pad stack"><div class="row between"><h2 class="m0">Anamnesebogen</h2>${levelHTML(d)}</div>${tips(d)}${errList(d.errors)}${pairs("Hier passt der Fachbegriff", d.terms, "lay", "term")}${items("Im Bogen fehlt", d.missing)}${pairs("Der Patient hat etwas anderes gesagt", d.contradictions, "written", "said")}
-      ${d.corrected?.length ? `<details><summary>Korrigierte Fassung lesen</summary><dl class="simclean">${DOC_FIELDS.map(([id, l]) => { const x = d.corrected.find((y) => y.id === id); return x?.text ? `<dt>${esc(l)}</dt><dd lang="de">${esc(x.text)}</dd>` : ""; }).join("")}</dl></details>` : ""}</section>` : ""}
-    <details class="panel pad"><summary>Gespräch nachlesen</summary><ol class="chat full">${ss.talk.map((m) => `<li class="${m.role === "user" ? "me" : "pt"}">${esc(m.text)}</li>`).join("")}</ol></details>
-    <div class="answer"><button class="btn" data-sim="start" data-case="${c.id}">Nochmal</button><a class="btn primary" href="#patient">Nächster Patient</a></div></div>`;
+  main().innerHTML = `<div class="deck simres"><div class="deckbar"><span><b>${tt("Korrektur")}</b> · ${esc(c.title)}</span><a class="icon-btn exit" href="#patient" aria-label="${tt("Zur Übersicht")}" title="${tt("Zur Übersicht")}">${icon("x")}</a></div>
+    <p class="small muted m0">${tt("Die Einstufung ist eine Schätzung der KI, kein Prüfungsergebnis. Die Kammer bewertet nur die Sprache; 60 % reichen zum Bestehen.")}</p>
+    <section class="panel pad stack"><div class="row between"><h2 class="m0">${tt("Gespräch")}</h2>${levelHTML(t)}</div>${tips(t)}${errList(t.errors)}${pairs(tt("Für Patienten verständlicher"), t.jargon, "term", "lay")}${items(tt("Diese Fragen haben gefehlt"), t.ask, true)}
+      <h3>${tt`Anamnese: ${hits} von ${TOPICS.length} Punkten vollständig`}</h3><ul class="simtopics">${TOPICS.map(([id, l]) => { const [i, cls, w] = ic[by[id]] || ic.nein; return `<li class="${cls}">${icon(i)}<span class="fill">${esc(tt(l))}</span><span class="small">${tt(w)}</span></li>`; }).join("")}</ul></section>
+    ${d ? `<section class="panel pad stack"><div class="row between"><h2 class="m0">${tt("Anamnesebogen")}</h2>${levelHTML(d)}</div>${tips(d)}${errList(d.errors)}${pairs(tt("Hier passt der Fachbegriff"), d.terms, "lay", "term")}${items(tt("Im Bogen fehlt"), d.missing)}${pairs(tt("Der Patient hat etwas anderes gesagt"), d.contradictions, "written", "said")}
+      ${d.corrected?.length ? `<details><summary>${tt("Korrigierte Fassung lesen")}</summary><dl class="simclean">${DOC_FIELDS.map(([id, l]) => { const x = d.corrected.find((y) => y.id === id); return x?.text ? `<dt>${esc(l)}</dt><dd lang="de">${esc(x.text)}</dd>` : ""; }).join("")}</dl></details>` : ""}</section>` : ""}
+    <details class="panel pad"><summary>${tt("Gespräch nachlesen")}</summary><ol class="chat full">${ss.talk.map((m) => `<li class="${m.role === "user" ? "me" : "pt"}">${esc(m.text)}</li>`).join("")}</ol></details>
+    <div class="answer"><button class="btn" data-sim="start" data-case="${c.id}">${tt("Nochmal")}</button><a class="btn primary" href="#patient">${tt("Nächster Patient")}</a></div></div>`;
 }
 
 /* ---------- clock: counts only while the part is on screen ---------- */
@@ -194,7 +195,7 @@ function startClock() {
     if (busy === "review") return;
     const k = ss.phase === "doc" ? "docSec" : "talkSec"; ss[k]++; if (ss[k] % 5 === 0) keep();
     const el = $("simClock"); if (el) { el.textContent = clock(ss[k]); el.classList.toggle("over", ss[k] >= LIMIT); }
-    if (ss[k] === LIMIT) H.toast("20 Minuten sind um. In der Prüfung wäre jetzt Schluss.");
+    if (ss[k] === LIMIT) H.toast(tt("20 Minuten sind um. In der Prüfung wäre jetzt Schluss."));
   }, 1000);
 }
 function stopClock() { clearInterval(tick); tick = 0; }

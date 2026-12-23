@@ -33,7 +33,7 @@ async function device(local, uid) {
     if ((docs[id]?.rev || 0) !== (seen?.rev || 0)) return false; // someone else wrote meanwhile: the transaction runs again
     docs[id] = next; pages.forEach((q) => q.evaluate((d) => window.__remote?.(d), next).catch(() => {})); return true;
   });
-  await p.addInitScript(([s, u]) => { if (localStorage.getItem("seeded")) return; localStorage.setItem("seeded", "1"); localStorage.setItem("wz-tour", "1"); if (s) localStorage.setItem("wz4034", JSON.stringify(s)); if (u) localStorage.setItem("fake-user", JSON.stringify({ uid: u, email: u })); }, [local, uid]);
+  await p.addInitScript(([s, u]) => { if (localStorage.getItem("seeded")) return; localStorage.setItem("seeded", "1"); localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); if (s) localStorage.setItem("wz4034", JSON.stringify(s)); if (u) localStorage.setItem("fake-user", JSON.stringify({ uid: u, email: u })); }, [local, uid]);
   await p.goto(APP); await p.waitForTimeout(500); return p;
 }
 const local = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("wz4034")));

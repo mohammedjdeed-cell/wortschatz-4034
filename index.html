@@ -14,28 +14,28 @@
   <!-- loaded without blocking the first paint: a slow font server must not hold up the app -->
   <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap" />
   <script>
-    try { const t = localStorage.getItem("wz-theme"); if (t) document.documentElement.dataset.theme = t; const a = localStorage.getItem("wz-accent"); if (a) document.documentElement.dataset.accent = a; } catch (e) {}
+    try { const t = localStorage.getItem("wz-theme"); if (t) document.documentElement.dataset.theme = t; const a = localStorage.getItem("wz-accent"); if (a) document.documentElement.dataset.accent = a; const l = localStorage.getItem("wz-ui") || "en"; if (l !== "de") document.documentElement.dataset.uiWait = ""; if (l === "ar") document.documentElement.dir = "rtl"; } catch (e) {}
   </script>
 </head>
 <body>
   <header class="appbar">
     <div class="appbar-inner">
-      <a class="brand" href="#heute" aria-label="Wortschatz 4034, Startseite">
+      <a class="brand" href="#heute" aria-label="Wortschatz 4034, Startseite" data-ta="Wortschatz 4034, Startseite">
         <img src="/icons/icon.svg" alt="" width="28" height="28" />
         <span>Wortschatz <span class="mono">4034</span></span>
       </a>
-      <nav class="tabs" id="dock" aria-label="Navigation">
-        <a href="#heute" data-v="heute"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg><span>Heute</span></a>
-        <a href="#themen" data-v="themen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" /></svg><span>Themen</span></a>
-        <a href="#ueben" data-v="ueben"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg><span>Üben</span><em id="dueBadge" hidden></em></a>
-        <a href="#woerter" data-v="woerter"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><span>Wörter</span></a>
-        <a href="#stand" data-v="stand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /><path d="M12 21V3" /><path d="M19 21V9" /></svg><span>Fortschritt</span></a>
+      <nav class="tabs" id="dock" aria-label="Navigation" data-ta="Navigation">
+        <a href="#heute" data-v="heute"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg><span data-t="Heute">Heute</span></a>
+        <a href="#themen" data-v="themen"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" /></svg><span data-t="Themen">Themen</span></a>
+        <a href="#ueben" data-v="ueben"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></svg><span data-t="Üben">Üben</span><em id="dueBadge" hidden></em></a>
+        <a href="#woerter" data-v="woerter"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg><span data-t="Wörter|title">Wörter</span></a>
+        <a href="#stand" data-v="stand"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /><path d="M12 21V3" /><path d="M19 21V9" /></svg><span data-t="Fortschritt">Fortschritt</span></a>
       </nav>
       <div class="appbar-actions">
         <span class="sync" id="sync" hidden></span>
-        <div class="seg langseg" role="group" aria-label="Übersetzung"><button data-lang="en" title="Deutsch – Englisch">EN</button><button data-lang="ar" title="Deutsch – Arabisch" lang="ar">ع</button></div>
-        <button class="icon-btn help-btn" id="helpBtn" aria-label="Hilfe" title="Hilfe / Help / مساعدة"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg></button>
-        <button class="avatar" id="accountBtn" aria-label="Konto"></button>
+        <div class="seg langseg" role="group" aria-label="Sprache der App" data-ta="Sprache der App"><button data-ui="de" title="Deutsch" lang="de">DE</button><button data-ui="en" title="English" lang="en">EN</button><button data-ui="ar" title="العربية" lang="ar">ع</button></div>
+        <button class="icon-btn help-btn" id="helpBtn" aria-label="Hilfe" data-ta="Hilfe" title="Hilfe / Help / مساعدة"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /><path d="M12 17h.01" /></svg></button>
+        <button class="avatar" id="accountBtn" aria-label="Konto" data-ta="Konto"></button>
       </div>
     </div>
   </header>

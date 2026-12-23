@@ -23,7 +23,7 @@ async function open(opts, { mic = "ok", desktop = false } = {}) {
   });
   await page.route(/wikipedia|wikimedia/, (r) => r.abort());
   await page.addInitScript(([mic, desktop]) => {
-    localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-photos", "0"); if (desktop) window.__WZ_DESKTOP = { port: 1 };
+    localStorage.setItem("wz-tour", "1"); localStorage.setItem("wz-ui", "de"); localStorage.setItem("wz-photos", "0"); if (desktop) window.__WZ_DESKTOP = { port: 1 };
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } }; window.__spoken = [];
     speechSynthesis.getVoices = () => ["Katja", "Conrad"].map((n) => ({ name: `Microsoft ${n} Online (Natural)`, lang: "de-DE", voiceURI: n, localService: false }));
     speechSynthesis.speak = (u) => { window.__spoken.push(`${u.voice?.name}|${u.text}`); setTimeout(() => u.onend?.(), 60); };
@@ -68,7 +68,9 @@ for (const [name, opts] of [["phone", { viewport: { width: 390, height: 844 }, i
   await page.click('[data-sim="review"]'); assert.ok(await page.isVisible("#simForm"), "empty form is not sent");
   await page.fill('[data-doc="grund"]', "Blinddarmentzündung"); await page.fill('[data-doc="anamnese"]', "Die Patientin hat seit gestern Schmerz links."); await shot(`${name}-5-bogen`);
   if (name === "laptop") { // a redraw from outside (sync, new day) must not replace the field being written in
-    const kept = await page.evaluate(() => { const el = document.querySelector('[data-doc="anamnese"]'); document.querySelector("[data-lang=en]").click(); return el.isConnected && el === document.activeElement; }); assert.ok(kept, "cursor lost on redraw");
+    const kept = await page.evaluate(() => { const el = document.querySelector('[data-doc="anamnese"]'); const t = document.body.appendChild(document.createElement("button")); t.dataset.lang = "en"; t.click(); t.remove(); return el.isConnected && el === document.activeElement; }); assert.ok(kept, "cursor lost on redraw");
+    // changing the app language redraws the labels but keeps what was written
+    await page.click(".langseg [data-ui=en]"); assert.equal(await page.inputValue('[data-doc="grund"]'), "Blinddarmentzündung"); assert.match(await page.textContent(".tabs"), /Today/); await page.click(".langseg [data-ui=de]");
   }
   // one review fails: only that one is asked again
   st.failNext = "reviewDoc"; await page.click('[data-sim="review"]'); await page.waitForSelector(".note"); await page.click('[data-sim="review"]'); await page.waitForSelector(".simres");
